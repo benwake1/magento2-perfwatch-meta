@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    Added to every frontend page via the "default" handle. The block has no
+    cacheable="false" and no ttl, so it never makes a page uncacheable and is
+    rendered straight into the full-page-cached HTML (no ESI, no private content).
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.meta"
+                   template="BenWake_PerfWatchMeta::meta.phtml"
+                   before="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">BenWake\PerfWatchMeta\ViewModel\PageMeta</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

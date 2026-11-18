@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        Page type mapping. Extend it from your own module's di.xml by adding items to
+        these arguments (Magento merges array arguments across modules):
+
+        exactMap:  full action name  => page type   (checked first)
+        prefixMap: action name prefix => page type   (longest matching prefix wins)
+
+        Anything unmapped falls back to the full action name, e.g. "contact_index_index".
+    -->
+    <type name="BenWake\PerfWatchMeta\Model\PageTypeResolver">
+        <arguments>
+            <argument name="exactMap" xsi:type="array">
+                <item name="cms_index_index" xsi:type="string">home</item>
+                <item name="cms_page_view" xsi:type="string">cms</item>
+                <item name="cms_noroute_index" xsi:type="string">404</item>
+                <item name="catalog_category_view" xsi:type="string">category</item>
+                <item name="catalog_product_view" xsi:type="string">product</item>
+                <item name="catalogsearch_result_index" xsi:type="string">search</item>
+                <item name="catalogsearch_advanced_result" xsi:type="string">search</item>
+                <item name="checkout_cart_index" xsi:type="string">cart</item>
+                <item name="checkout_index_index" xsi:type="string">checkout</item>
+                <item name="checkout_onepage_success" xsi:type="string">success</item>
+                <item name="multishipping_checkout_success" xsi:type="string">success</item>
+            </argument>
+            <argument name="prefixMap" xsi:type="array">
+                <item name="customer_" xsi:type="string">account</item>
+                <item name="sales_order_" xsi:type="string">account</item>
+                <item name="wishlist_" xsi:type="string">account</item>
+                <item name="review_customer_" xsi:type="string">account</item>
+                <item name="newsletter_manage_" xsi:type="string">account</item>
+                <item name="vault_cards_" xsi:type="string">account</item>
+                <item name="downloadable_customer_" xsi:type="string">account</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

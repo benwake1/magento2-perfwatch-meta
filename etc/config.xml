@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <perfwatch_meta>
+            <page_type>
+                <enabled>1</enabled>
+            </page_type>
+            <page_cacheable>
+                <enabled>1</enabled>
+                <!-- 2 = developer mode only, so block names are never exposed in production by default -->
+                <list_blocks>2</list_blocks>
+            </page_cacheable>
+        </perfwatch_meta>
+    </default>
+</config>

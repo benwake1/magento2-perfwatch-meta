@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="perfwatch" translate="label" sortOrder="900">
+            <label>PerfWatch</label>
+        </tab>
+        <section id="perfwatch_meta" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Meta Tags</label>
+            <tab>perfwatch</tab>
+            <resource>BenWake_PerfWatchMeta::config</resource>
+            <group id="page_type" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Page Type Tag</label>
+                <comment><![CDATA[Adds &lt;meta name="page-type" content="..."&gt; to every frontend page. PerfWatch's rum.js reads it and reports it as the page type.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="page_cacheable" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Page Cacheable Tag</label>
+                <comment><![CDATA[Adds &lt;meta name="page-cacheable" content="true|false"&gt;. "false" means a block in the page's layout XML has cacheable="false", so the full-page cache skips this page.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="list_blocks" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>List Non-cacheable Blocks</label>
+                    <comment>Adds a data-blocks attribute naming the blocks with cacheable="false". Block names are internal details, so leave this off on production unless you are debugging.</comment>
+                    <source_model>BenWake\PerfWatchMeta\Model\Config\Source\ListBlocks</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

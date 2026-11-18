@@ -1,0 +1,20 @@
+{
+    "name": "benwake/module-perfwatch-meta",
+    "description": "Adds page-type and page-cacheable meta tags to every frontend page for PerfWatch RUM.",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": "*",
+        "magento/module-store": "*",
+        "magento/module-theme": "*",
+        "magento/module-config": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {
+            "BenWake\\PerfWatchMeta\\": ""
+        }
+    }
+}
