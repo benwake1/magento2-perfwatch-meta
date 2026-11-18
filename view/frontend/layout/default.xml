@@ -10,10 +10,10 @@
         <referenceBlock name="head.additional">
             <block class="Magento\Framework\View\Element\Template"
                    name="perfwatch.meta"
-                   template="BenWake_PerfWatchMeta::meta.phtml"
+                   template="PerfWatch_Meta::meta.phtml"
                    before="-">
                 <arguments>
-                    <argument name="view_model" xsi:type="object">BenWake\PerfWatchMeta\ViewModel\PageMeta</argument>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\PageMeta</argument>
                 </arguments>
             </block>
         </referenceBlock>

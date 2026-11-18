@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace BenWake\PerfWatchMeta\Model;
+namespace PerfWatch\Meta\Model;
 
 /**
  * Maps a full action name (route_controller_action, which is also the page's

@@ -10,7 +10,7 @@
 
         Anything unmapped falls back to the full action name, e.g. "contact_index_index".
     -->
-    <type name="BenWake\PerfWatchMeta\Model\PageTypeResolver">
+    <type name="PerfWatch\Meta\Model\PageTypeResolver">
         <arguments>
             <argument name="exactMap" xsi:type="array">
                 <item name="cms_index_index" xsi:type="string">home</item>

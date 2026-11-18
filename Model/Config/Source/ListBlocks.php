@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace BenWake\PerfWatchMeta\Model\Config\Source;
+namespace PerfWatch\Meta\Model\Config\Source;
 
 use Magento\Framework\Data\OptionSourceInterface;
 

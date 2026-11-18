@@ -3,4 +3,4 @@ declare(strict_types=1);
 
 use Magento\Framework\Component\ComponentRegistrar;
 
-ComponentRegistrar::register(ComponentRegistrar::MODULE, 'BenWake_PerfWatchMeta', __DIR__);
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'PerfWatch_Meta', __DIR__);

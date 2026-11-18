@@ -1,4 +1,4 @@
-# BenWake_PerfWatchMeta
+# PerfWatch_Meta
 
 A Magento 2 module that adds two meta tags to the `<head>` of every frontend page, for PerfWatch RUM:
 
@@ -17,20 +17,20 @@ With Composer, from the Magento root (the repository is private, so Composer nee
 
 ```bash
 composer config repositories.perfwatch-meta vcs git@github.com:benwake1/magento2-perfwatch-meta.git
-composer require benwake/module-perfwatch-meta:dev-main
+composer require perfwatch/module-meta:dev-main
 ```
 
-Or copy this repository into `app/code/BenWake/PerfWatchMeta`:
+Or copy this repository into `app/code/PerfWatch/Meta`:
 
 ```bash
-git clone git@github.com:benwake1/magento2-perfwatch-meta.git app/code/BenWake/PerfWatchMeta
-rm -rf app/code/BenWake/PerfWatchMeta/.git
+git clone git@github.com:benwake1/magento2-perfwatch-meta.git app/code/PerfWatch/Meta
+rm -rf app/code/PerfWatch/Meta/.git
 ```
 
 Then enable it:
 
 ```bash
-bin/magento module:enable BenWake_PerfWatchMeta
+bin/magento module:enable PerfWatch_Meta
 bin/magento setup:upgrade
 bin/magento cache:flush
 ```
@@ -83,10 +83,10 @@ A product or category that doesn't exist is forwarded to `cms_noroute_index`, so
 
 ### Extending the mapping
 
-Both lists are `di.xml` array arguments on `BenWake\PerfWatchMeta\Model\PageTypeResolver`. Magento merges array arguments across modules, so another module can add or override entries in its own `etc/di.xml` (add `BenWake_PerfWatchMeta` to that module's `<sequence>` so its entries win):
+Both lists are `di.xml` array arguments on `PerfWatch\Meta\Model\PageTypeResolver`. Magento merges array arguments across modules, so another module can add or override entries in its own `etc/di.xml` (add `PerfWatch_Meta` to that module's `<sequence>` so its entries win):
 
 ```xml
-<type name="BenWake\PerfWatchMeta\Model\PageTypeResolver">
+<type name="PerfWatch\Meta\Model\PageTypeResolver">
     <arguments>
         <argument name="exactMap" xsi:type="array">
             <item name="contact_index_index" xsi:type="string">contact</item>

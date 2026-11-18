@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace BenWake\PerfWatchMeta\Model;
+namespace PerfWatch\Meta\Model;
 
 use Magento\Framework\View\Layout;
 use Magento\Framework\View\LayoutInterface;

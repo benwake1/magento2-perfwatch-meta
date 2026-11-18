@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace BenWake\PerfWatchMeta\Model;
+namespace PerfWatch\Meta\Model;
 
-use BenWake\PerfWatchMeta\Model\Config\Source\ListBlocks;
+use PerfWatch\Meta\Model\Config\Source\ListBlocks;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\State;
 use Magento\Store\Model\ScopeInterface;

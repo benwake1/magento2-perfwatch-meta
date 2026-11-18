@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace BenWake\PerfWatchMeta\ViewModel;
+namespace PerfWatch\Meta\ViewModel;
 
-use BenWake\PerfWatchMeta\Model\CacheabilityInspector;
-use BenWake\PerfWatchMeta\Model\Config;
-use BenWake\PerfWatchMeta\Model\PageTypeResolver;
+use PerfWatch\Meta\Model\CacheabilityInspector;
+use PerfWatch\Meta\Model\Config;
+use PerfWatch\Meta\Model\PageTypeResolver;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
