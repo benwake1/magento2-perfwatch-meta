@@ -7,7 +7,7 @@ A Magento 2 module that adds two meta tags to the `<head>` of every frontend pag
 <meta name="page-cacheable" content="true">
 ```
 
-PerfWatch's `rum.js` already reads `page-type` and sends it as `pt` in the beacon. Nothing reads `page-cacheable` yet (see [Follow-up in PerfWatch](#follow-up-in-perfwatch)).
+PerfWatch's `rum.js` reads both tags: `page-type` becomes the **Page type** filter and `page-cacheable` becomes the **Full-page cache** filter (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
 Requires Magento 2.4.4+ (PHP 8.1+). Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
 
@@ -116,12 +116,13 @@ Pages served from the FPC will always show `true`, because only cacheable pages 
 - The block has no `cacheable="false"`, no `ttl` (so no ESI) and isn't private content. The module never makes a page uncacheable.
 - It only uses page-level inputs: the action name, the layout and store config. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor.
 
-## Follow-up in PerfWatch
+## What PerfWatch does with it
 
-PerfWatch (the separate `benwake1/perfwatch` repository) doesn't capture `page-cacheable` yet. That needs a small change there:
+- **Full-page cache filter**: every dashboard page can be narrowed to `cacheable` or `not cacheable` page views.
+- **Full-page cache split** on each metric page shows the p75 for both groups. It appears once a site sends the tag.
+- **Overview insight**: when at least 5% of page views can't be cached and their TTFB p75 is more than 1.5× that of cacheable pages, the overview flags it and links to those page views.
 
-1. **`rum/src/index.js`**: read `<meta name="page-cacheable">` the same way as `page-type`, and send it in the beacon (for example as `pc: "1" | "0"`). Optionally also read `data-blocks`.
-2. **Ingest (`/api/beacon`) and storage**: accept the new field and store it in ClickHouse alongside `pt`, so the dashboard can split Core Web Vitals into cacheable and uncacheable pages.
+Page views from before the module was installed show as "(not set)".
 
 ## Files
 
