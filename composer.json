@@ -1,15 +1,17 @@
 {
     "name": "perfwatch/module-meta",
-    "description": "Adds page-type and page-cacheable meta tags to every frontend page for PerfWatch RUM.",
+    "description": "Adds page-type, page-cacheable, currency and order conversion meta tags for PerfWatch RUM.",
     "type": "magento2-module",
     "license": "proprietary",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "require": {
         "php": ">=8.1",
         "magento/framework": "*",
         "magento/module-store": "*",
         "magento/module-theme": "*",
-        "magento/module-config": "*"
+        "magento/module-config": "*",
+        "magento/module-checkout": "*",
+        "magento/module-sales": "*"
     },
     "autoload": {
         "files": ["registration.php"],

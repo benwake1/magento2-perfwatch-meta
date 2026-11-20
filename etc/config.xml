@@ -11,6 +11,14 @@
                 <!-- 2 = developer mode only, so block names are never exposed in production by default -->
                 <list_blocks>2</list_blocks>
             </page_cacheable>
+            <currency>
+                <enabled>1</enabled>
+            </currency>
+            <conversion>
+                <enabled>1</enabled>
+                <name>order</name>
+                <value>base_grand_total</value>
+            </conversion>
         </perfwatch_meta>
     </default>
 </config>

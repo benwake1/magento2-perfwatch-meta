@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+    Marks the order success page as a conversion for PerfWatch. The order just placed is read from the checkout session for its total.
+    cacheable="false" is a safety net: Magento's success pages are already
+    uncacheable, and this makes sure an order total can never be stored in the
+    full-page cache even if another module changes that.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.conversion"
+                   template="PerfWatch_Meta::conversion.phtml"
+                   cacheable="false"
+                   after="perfwatch.meta">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Conversion</argument>
+                    <argument name="with_value" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

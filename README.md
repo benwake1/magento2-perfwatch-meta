@@ -1,13 +1,20 @@
 # PerfWatch_Meta
 
-A Magento 2 module that adds two meta tags to the `<head>` of every frontend page, for PerfWatch RUM:
+A Magento 2 module that adds meta tags to the `<head>` of frontend pages, for PerfWatch RUM. Every page gets:
 
 ```html
 <meta name="page-type" content="product">
 <meta name="page-cacheable" content="true">
+<meta name="perfwatch-currency" content="EUR">
 ```
 
-PerfWatch's `rum.js` reads both tags: `page-type` becomes the **Page type** filter and `page-cacheable` becomes the **Full-page cache** filter (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
+and the order success page also gets:
+
+```html
+<meta name="perfwatch-conversion" content="order" data-value="49.99" data-currency="GBP">
+```
+
+PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
 Requires Magento 2.4.4+ (PHP 8.1+). Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
 
@@ -40,8 +47,10 @@ In production mode, also run `bin/magento setup:di:compile` and `bin/magento set
 To check it, view the source of any page and look in `<head>`:
 
 ```bash
-curl -s https://your-store.test/ | grep -E 'name="page-(type|cacheable)"'
+curl -s https://your-store.test/ | grep -E 'name="(page-type|page-cacheable|perfwatch-currency)"'
 ```
+
+The conversion tag only appears after a real order, so check it by placing a test order and viewing the source of the success page.
 
 ## Configuration
 
@@ -52,6 +61,10 @@ curl -s https://your-store.test/ | grep -E 'name="page-(type|cacheable)"'
 | Page Type Tag > Enabled | Yes | Outputs `<meta name="page-type">` |
 | Page Cacheable Tag > Enabled | Yes | Outputs `<meta name="page-cacheable">` |
 | Page Cacheable Tag > List Non-cacheable Blocks | Developer mode only | When the page isn't cacheable, adds `data-blocks="block.a,block.b"` naming the offending blocks |
+| Currency Tag > Enabled | Yes | Outputs `<meta name="perfwatch-currency">` with the currency the visitor is shopping in |
+| Conversion Tag > Enabled | Yes | Outputs `<meta name="perfwatch-conversion">` on the order success page |
+| Conversion Tag > Conversion Name | `order` | The name shown on the PerfWatch Conversions page |
+| Conversion Tag > Order Value | Grand total, base currency | Sent as `data-value`. Also: subtotal in base currency, grand total in the currency the customer paid in, or no value |
 
 Flush the full-page cache after changing these settings, because cached pages keep the tags they were rendered with.
 
@@ -110,16 +123,29 @@ When **List Non-cacheable Blocks** applies, the same XPath is run on the merged 
 
 Pages served from the FPC will always show `true`, because only cacheable pages get stored. Pages that show `false` are the interesting ones: each of those requests misses the cache.
 
+## How conversions are marked
+
+On `checkout_onepage_success` the module reads the order just placed from the checkout session (the same order Magento's own success page shows) and outputs the conversion name, the chosen order total and that total's currency: the base currency for the base totals, the order currency for "Grand total, currency the customer paid in". On `multishipping_checkout_success` it outputs the name only, because that checkout places several orders at once.
+
+Only the name, the number and the currency code are sent: no order ID, customer, email or items.
+
+PerfWatch keeps a separate total per currency and never adds them together. The **Currency** filter uses `perfwatch-currency` from the page the visit started on, which is the currency the visitor was browsing in. A visitor browsing in EUR on a GBP-base store is filtered as EUR, and their order value shows under GBP with the default setting.
+
+It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings) and the updated tracking snippet, which ends in `&conv=1`, is on the store. Without that, PerfWatch can't link the success page to where the visit started, and drops the conversion.
+
 ## Full-page cache safety
 
 - The tags come from a plain template block (`perfwatch.meta`) inside `head.additional`, added on the `default` handle. They're rendered into the HTML that gets cached, so cached hits carry the tags without extra work.
 - The block has no `cacheable="false"`, no `ttl` (so no ESI) and isn't private content. The module never makes a page uncacheable.
-- It only uses page-level inputs: the action name, the layout and store config. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor.
+- It only uses page-level inputs: the action name, the layout, store config and the current currency. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor. The current currency is part of Magento's HTTP context, so the full-page cache (built-in or Varnish) already keeps one copy of each page per currency.
+- The conversion tag is the one exception: it reads the checkout session, so it's a separate block (`perfwatch.conversion`) that is only added on the success page layout handles. Magento never caches success pages, and the block is also `cacheable="false"` as a safety net, so an order total can never be stored in the full-page cache.
 
 ## What PerfWatch does with it
 
 - **Full-page cache filter**: every dashboard page can be narrowed to `cacheable` or `not cacheable` page views.
 - **Full-page cache split** on each metric page shows the p75 for both groups. It appears once a site sends the tag.
+- **Currency filter**: every dashboard page can be narrowed to visitors shopping in one currency. It appears once page views carry at least two currencies.
+- **Conversions page**: visits are grouped by how fast their first page was (LCP, INP, CLS, TTFB) and compared on how often they reached the success page.
 - **Overview insight**: when at least 5% of page views can't be cached and their TTFB p75 is more than 1.5× that of cacheable pages, the overview flags it and links to those page views.
 
 Page views from before the module was installed show as "(not set)".
@@ -132,11 +158,16 @@ etc/module.xml, etc/config.xml, etc/acl.xml, etc/di.xml
 etc/adminhtml/system.xml
 Model/Config.php                       config reads, developer-mode gate
 Model/Config/Source/ListBlocks.php     No / Yes / Developer mode only
+Model/Config/Source/OrderValue.php     which order total is the conversion value
 Model/PageTypeResolver.php             action name -> page type
 Model/CacheabilityInspector.php        isCacheable() + offending block names
-ViewModel/PageMeta.php                 builds the tag attributes
+ViewModel/PageMeta.php                 builds the page-type, page-cacheable and currency tags
+ViewModel/Conversion.php               builds the conversion tag from the last order
 view/frontend/layout/default.xml       adds the block to head.additional
-view/frontend/templates/meta.phtml     renders the <meta> tags
+view/frontend/layout/checkout_onepage_success.xml, multishipping_checkout_success.xml
+                                       add the conversion block on success pages
+view/frontend/templates/meta.phtml     renders the page <meta> tags
+view/frontend/templates/conversion.phtml renders the conversion <meta> tag
 ```
 
 ## Licence

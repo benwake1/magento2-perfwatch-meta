@@ -33,6 +33,38 @@
                     </depends>
                 </field>
             </group>
+            <group id="currency" translate="label comment" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Currency Tag</label>
+                <comment><![CDATA[Adds &lt;meta name="perfwatch-currency" content="GBP"&gt; with the currency the visitor is shopping in, for PerfWatch's Currency filter. Magento's full-page cache already keeps one copy of each page per currency, so this is cache-safe.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="conversion" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Conversion Tag</label>
+                <comment><![CDATA[Adds &lt;meta name="perfwatch-conversion"&gt; to the order success page, so PerfWatch can compare conversion rates for fast and slow visits. It only counts once "Track conversions" is on for the site in PerfWatch and the updated snippet is installed. No customer or order details are sent, only the name below, the order value and its currency.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="name" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Conversion Name</label>
+                    <comment>Shown on the PerfWatch Conversions page. Letters, numbers, spaces and _ . : - only.</comment>
+                    <validate>required-entry validate-length maximum-length-60</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="value" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Order Value</label>
+                    <comment>Sent with its currency code (the base currency for base totals), and PerfWatch keeps a separate total per currency.</comment>
+                    <source_model>PerfWatch\Meta\Model\Config\Source\OrderValue</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
         </section>
     </system>
 </config>

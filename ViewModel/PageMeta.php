@@ -10,11 +10,14 @@ use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
+use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * Builds the meta tags. Only page-level inputs are used (action name, layout,
- * store config): no session, customer or quote data, so the output is safe to
- * store in the full-page cache.
+ * store config, the current currency): no session, customer or quote data, so
+ * the output is safe to store in the full-page cache. The current currency is
+ * part of Magento's HTTP context, so the full-page cache (built-in or Varnish)
+ * already keeps a separate copy of each page per currency.
  */
 class PageMeta implements ArgumentInterface
 {
@@ -22,7 +25,8 @@ class PageMeta implements ArgumentInterface
         private readonly RequestInterface $request,
         private readonly Config $config,
         private readonly PageTypeResolver $pageTypeResolver,
-        private readonly CacheabilityInspector $cacheabilityInspector
+        private readonly CacheabilityInspector $cacheabilityInspector,
+        private readonly StoreManagerInterface $storeManager
     ) {
     }
 
@@ -47,6 +51,13 @@ class PageMeta implements ArgumentInterface
                 }
             }
             $tags[] = $tag;
+        }
+
+        if ($this->config->isCurrencyEnabled()) {
+            $currency = (string)$this->storeManager->getStore()->getCurrentCurrencyCode();
+            if (preg_match('/^[A-Z]{3}$/', $currency)) {
+                $tags[] = ['name' => 'perfwatch-currency', 'content' => $currency];
+            }
         }
 
         return $tags;
