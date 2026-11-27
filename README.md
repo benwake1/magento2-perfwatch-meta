@@ -6,6 +6,7 @@ A Magento 2 module for PerfWatch RUM. It can load the PerfWatch snippet from the
 <meta name="page-type" content="product">
 <meta name="page-cacheable" content="true">
 <meta name="perfwatch-currency" content="EUR">
+<meta name="perfwatch:dim:store" content="default">
 ```
 
 and the order success page also gets:
@@ -14,9 +15,11 @@ and the order success page also gets:
 <meta name="perfwatch-conversion" content="order" data-value="49.99" data-currency="GBP">
 ```
 
-PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
+PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, `perfwatch:dim:store` a custom dimension with the store view code, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
 Requires Magento 2.4.4+ (PHP 8.1+) with `Magento_Csp` enabled, as it is by default. Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
+
+It also adds a `Server-Timing: fpc;desc=HIT|MISS` header to pages from Magento's built-in full-page cache, and a `bin/magento perfwatch:release` command that marks a deploy in PerfWatch.
 
 ## Install
 
@@ -60,15 +63,25 @@ The conversion tag only appears after a real order, so check it by placing a tes
 |---|---|---|
 | Tracking Snippet > Add the Snippet | No | Loads PerfWatch's `rum.js` on every frontend page |
 | Tracking Snippet > Snippet | | The line from the site's Install page in PerfWatch, or just its URL. Only the `rum.js` URL is saved |
+| Tracking Snippet > Status | | Not a setting: says whether PerfWatch is receiving page views from this scope's snippet, asked when the page opens |
 | Tracking Snippet > Release | Don't send a release | Or the static content version, which changes on each deploy, sent as `data-release` |
 | Tracking Snippet > Allow PerfWatch in the Content Security Policy | Yes | Adds the PerfWatch server to `script-src` and `connect-src` |
 | Page Type Tag > Enabled | Yes | Outputs `<meta name="page-type">` |
 | Page Cacheable Tag > Enabled | Yes | Outputs `<meta name="page-cacheable">` |
 | Page Cacheable Tag > List Non-cacheable Blocks | Developer mode only | When the page isn't cacheable, adds `data-blocks="block.a,block.b"` naming the offending blocks |
+| Page Cacheable Tag > Cache Hit Header | Yes | Adds `Server-Timing: fpc;desc=HIT` or `MISS` to pages from the built-in full-page cache |
 | Currency Tag > Enabled | Yes | Outputs `<meta name="perfwatch-currency">` with the currency the visitor is shopping in |
+| Store View Tag > Enabled | Yes | Outputs `<meta name="perfwatch:dim:store">` with the store view code |
 | Conversion Tag > Enabled | Yes | Outputs `<meta name="perfwatch-conversion">` on the order success page |
 | Conversion Tag > Conversion Name | `order` | The name shown on the PerfWatch Conversions page |
 | Conversion Tag > Order Value | Grand total, base currency | Sent as `data-value`. Also: subtotal in base currency, grand total in the currency the customer paid in, or no value |
+
+Default scope only:
+
+| Setting | What it does |
+|---|---|
+| Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted |
+| Releases > PerfWatch Server | Where to send releases, when it can't be read from the snippet |
 
 Flush the full-page cache after changing these settings, because cached pages keep the tags they were rendered with.
 
@@ -81,7 +94,7 @@ Paste the snippet from PerfWatch's Install page into **Tracking Snippet > Snippe
 ```
 
 - **Only the URL is kept.** On save the module takes the `src` out of what you pasted, checks it's an https `…/rum.js` URL with a site key (http is allowed for `localhost`, `127.0.0.1` and `.test` hosts), and keeps only the options `rum.js` reads (`key`, `sample`, `conv`, `console`, `spa`, `endpoint`). Anything else pasted never reaches the storefront.
-- **Paste it again after changing the site in PerfWatch.** Sample rate, Track conversions, Console messages and Single-page app all change the snippet.
+- **Nothing to paste again.** Sample rate, Track conversions, Console messages and Single-page app come from PerfWatch's site settings along with `rum.js` itself, and stores pick up a change within about five minutes. Older snippets with `&sample=` or `&conv=1` in them still work; the site's settings win.
 - **Never counted twice.** If the snippet is still pasted into **Content > Design > Configuration > HTML Head > Scripts and Style Sheets** for that store view, the module adds nothing. Remove it from there (and from any theme file such as `default_head_blocks.xml`, which the module can't see) to switch over.
 - **One site per store view.** Set the snippet at store view scope when store views are separate sites in PerfWatch.
 - **Full-page cache safe.** The tag only depends on store config and the deployed static version, so it's the same for every visitor.
@@ -150,13 +163,44 @@ Only the name, the number and the currency code are sent: no order ID, customer,
 
 PerfWatch keeps a separate total per currency and never adds them together. The **Currency** filter uses `perfwatch-currency` from the page the visit started on, which is the currency the visitor was browsing in. A visitor browsing in EUR on a GBP-base store is filtered as EUR, and their order value shows under GBP with the default setting.
 
-It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings) and the updated tracking snippet, which includes `&conv=1`, is on the store (paste it again into **Tracking Snippet > Snippet** if the module loads it). Without that, PerfWatch can't link the success page to where the visit started, and drops the conversion.
+It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings); the snippet doesn't change, and stores pick it up within about five minutes. Without it, PerfWatch can't link the success page to where the visit started, and drops the conversion.
+
+## Cache hits and misses
+
+With Magento's built-in full-page cache, pages get a `Server-Timing` header that `rum.js` sends with the page view, so PerfWatch can split TTFB and LCP into cache hits and misses:
+
+- `fpc;desc=HIT`: served from the cache.
+- `fpc;desc=MISS`: rendered now and stored for next time. The header is added after the page is stored, so it never ends up in the cache.
+- No header: a page the cache doesn't store (not public, or not a 200 or 404). Its `page-cacheable` tag says why.
+
+With Varnish the built-in cache doesn't run, so set the header in `vcl_deliver` instead:
+
+```vcl
+if (obj.hits > 0) {
+    set resp.http.Server-Timing = "varnish;desc=HIT";
+} else {
+    set resp.http.Server-Timing = "varnish;desc=MISS";
+}
+```
+
+A CDN in front can add its own, such as `cdn-cache;desc=HIT`; PerfWatch keeps the CDN and server results apart.
+
+## Marking releases
+
+Run this at the end of a deploy, after `setup:static-content:deploy`:
+
+```bash
+bin/magento perfwatch:release                # named after the static content version
+bin/magento perfwatch:release v1.42.0 --note="Checkout refactor"
+```
+
+It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the snippet's URL. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
 
 ## Full-page cache safety
 
 - The tags come from a plain template block (`perfwatch.meta`) inside `head.additional`, added on the `default` handle. They're rendered into the HTML that gets cached, so cached hits carry the tags without extra work.
 - The block has no `cacheable="false"`, no `ttl` (so no ESI) and isn't private content. The module never makes a page uncacheable.
-- It only uses page-level inputs: the action name, the layout, store config and the current currency. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor. The current currency is part of Magento's HTTP context, so the full-page cache (built-in or Varnish) already keeps one copy of each page per currency.
+- It only uses page-level inputs: the action name, the layout, store config, the store view and the current currency. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor. The current currency is part of Magento's HTTP context, so the full-page cache (built-in or Varnish) already keeps one copy of each page per currency.
 - The conversion tag is the one exception: it reads the checkout session, so it's a separate block (`perfwatch.conversion`) that is only added on the success page layout handles. Magento never caches success pages, and the block is also `cacheable="false"` as a safety net, so an order total can never be stored in the full-page cache.
 
 ## What PerfWatch does with it
@@ -174,7 +218,7 @@ Page views from before the module was installed show as "(not set)".
 ```
 registration.php, composer.json
 etc/module.xml, etc/config.xml, etc/acl.xml, etc/di.xml
-etc/adminhtml/system.xml
+etc/adminhtml/system.xml, etc/frontend/di.xml
 Model/Config.php                       config reads, developer-mode gate
 Model/Config/Source/ListBlocks.php     No / Yes / Developer mode only
 Model/Config/Source/OrderValue.php     which order total is the conversion value
@@ -183,8 +227,12 @@ Model/Config/Backend/Snippet.php       keeps only the rum.js URL from what's pas
 Model/SnippetUrl.php                   parses and checks the rum.js URL
 Model/Csp/SnippetPolicyCollector.php   adds PerfWatch to the Content Security Policy
 Model/PageTypeResolver.php             action name -> page type
+Model/RumStatus.php                    asks PerfWatch whether page views are arriving
+Block/Adminhtml/System/Config/Status.php  the Status line in the admin
+Plugin/PageCache/ServerTiming.php      Server-Timing HIT / MISS on the built-in full-page cache
+Console/Command/Release.php            bin/magento perfwatch:release
 Model/CacheabilityInspector.php        isCacheable() + offending block names
-ViewModel/PageMeta.php                 builds the page-type, page-cacheable and currency tags
+ViewModel/PageMeta.php                 builds the page-type, page-cacheable, currency and store tags
 ViewModel/Conversion.php               builds the conversion tag from the last order
 ViewModel/Snippet.php                  builds the rum.js <script> tag
 view/frontend/layout/default.xml       adds the meta and snippet blocks to head.additional
@@ -194,6 +242,19 @@ view/frontend/templates/meta.phtml     renders the page <meta> tags
 view/frontend/templates/conversion.phtml renders the conversion <meta> tag
 view/frontend/templates/snippet.phtml  renders the rum.js <script> tag
 ```
+
+## Development
+
+The unit tests run without a Magento install: Composer pulls the Magento framework packages from the public [Mage-OS mirror](https://mirror.mage-os.org/), so no Marketplace keys are needed.
+
+```bash
+composer install --ignore-platform-req=ext-*
+composer test      # PHPUnit, Test/Unit
+composer lint      # Magento's coding standard (errors only; drop --warning-severity=0 to see the docblock warnings)
+composer analyse   # PHPStan, level 6
+```
+
+GitHub Actions runs all three on PHP 8.2, 8.3 and 8.4 (`.github/workflows/ci.yml`).
 
 ## Licence
 

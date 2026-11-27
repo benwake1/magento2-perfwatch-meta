@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The PHP versions Magento 2.4.7 and 2.4.8 support.
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+      # magento/* packages come from the public Mage-OS mirror (see composer.json), so no
+      # repo.magento.com keys are needed. Magento's PHP extensions aren't used by the unit tests.
+      - run: composer install --no-interaction --no-progress --ignore-platform-req=ext-*
+      - run: composer test
+      - run: composer lint
+      - run: composer analyse

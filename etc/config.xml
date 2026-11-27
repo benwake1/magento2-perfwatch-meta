@@ -16,15 +16,22 @@
                 <enabled>1</enabled>
                 <!-- 2 = developer mode only, so block names are never exposed in production by default -->
                 <list_blocks>2</list_blocks>
+                <server_timing>1</server_timing>
             </page_cacheable>
             <currency>
                 <enabled>1</enabled>
             </currency>
+            <store>
+                <enabled>1</enabled>
+            </store>
             <conversion>
                 <enabled>1</enabled>
                 <name>order</name>
                 <value>base_grand_total</value>
             </conversion>
+            <release>
+                <token backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+            </release>
         </perfwatch_meta>
     </default>
 </config>

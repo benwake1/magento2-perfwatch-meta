@@ -45,4 +45,19 @@
             </argument>
         </arguments>
     </type>
+
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="perfwatch_release" xsi:type="object">PerfWatch\Meta\Console\Command\Release</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Commands are built on every bin/magento run: only load config when this one runs. -->
+    <type name="PerfWatch\Meta\Console\Command\Release">
+        <arguments>
+            <argument name="config" xsi:type="object">PerfWatch\Meta\Model\Config\Proxy</argument>
+            <argument name="staticVersion" xsi:type="object">Magento\Framework\App\View\Deployment\Version\Proxy</argument>
+        </arguments>
+    </type>
 </config>

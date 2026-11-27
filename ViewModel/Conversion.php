@@ -39,7 +39,7 @@ class Conversion implements ArgumentInterface
         $field = $this->config->getConversionValueField();
         if ($withValue && $field !== OrderValue::NONE) {
             $order = $this->checkoutSession->getLastRealOrder();
-            if ($order && $order->getId()) {
+            if ($order->getId()) {
                 $value = $order->getData($field);
                 if (is_numeric($value)) {
                     $tag['data-value'] = number_format((float)$value, 2, '.', '');

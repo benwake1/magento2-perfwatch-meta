@@ -21,7 +21,11 @@ class Config
     public const XML_PAGE_TYPE_ENABLED = 'perfwatch_meta/page_type/enabled';
     public const XML_CACHEABLE_ENABLED = 'perfwatch_meta/page_cacheable/enabled';
     public const XML_CACHEABLE_LIST_BLOCKS = 'perfwatch_meta/page_cacheable/list_blocks';
+    public const XML_CACHE_HEADER = 'perfwatch_meta/page_cacheable/server_timing';
     public const XML_CURRENCY_ENABLED = 'perfwatch_meta/currency/enabled';
+    public const XML_STORE_ENABLED = 'perfwatch_meta/store/enabled';
+    public const XML_RELEASE_TOKEN = 'perfwatch_meta/release/token';
+    public const XML_RELEASE_SERVER = 'perfwatch_meta/release/server';
     public const XML_CONVERSION_ENABLED = 'perfwatch_meta/conversion/enabled';
     public const XML_CONVERSION_NAME = 'perfwatch_meta/conversion/name';
     public const XML_CONVERSION_VALUE = 'perfwatch_meta/conversion/value';
@@ -101,6 +105,53 @@ class Config
             return $this->appState->getMode() === State::MODE_DEVELOPER;
         }
         return false;
+    }
+
+    /**
+     * Whether pages from the built-in full-page cache say HIT or MISS in a Server-Timing header.
+     *
+     * @return bool
+     */
+    public function isCacheHeaderEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_CACHE_HEADER, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * Whether pages carry the store view code as a PerfWatch dimension.
+     *
+     * @return bool
+     */
+    public function isStoreTagEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_STORE_ENABLED, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * The site's deploy token from PerfWatch, still encrypted (default scope only).
+     *
+     * @return string
+     */
+    public function getEncryptedDeployToken(): string
+    {
+        return (string)$this->scopeConfig->getValue(self::XML_RELEASE_TOKEN);
+    }
+
+    /**
+     * Where to send releases: the PerfWatch server set for them, else the one the
+     * default store view's snippet loads from. Null when neither is set.
+     *
+     * @return string|null scheme://host[:port]
+     */
+    public function getReleaseServer(): ?string
+    {
+        $server = trim((string)$this->scopeConfig->getValue(self::XML_RELEASE_SERVER));
+        if ($server !== '') {
+            return SnippetUrl::origin($server);
+        }
+        $url = SnippetUrl::parse((string)$this->scopeConfig->getValue(self::XML_DESIGN_HEAD_INCLUDES))
+            ?? SnippetUrl::parse((string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL));
+        return $url !== null ? SnippetUrl::origin($url) : null;
     }
 
     public function isCurrencyEnabled(): bool

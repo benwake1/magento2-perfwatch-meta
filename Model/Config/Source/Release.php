@@ -11,6 +11,11 @@ class Release implements OptionSourceInterface
     public const NONE = 'none';
     public const STATIC_VERSION = 'static_version';
 
+    /**
+     * Options for the admin drop-down.
+     *
+     * @return array<int, array{value: string, label: \Magento\Framework\Phrase}>
+     */
     public function toOptionArray(): array
     {
         return [
