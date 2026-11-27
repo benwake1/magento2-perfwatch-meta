@@ -15,6 +15,10 @@ use PerfWatch\Meta\Model\Config\Source\Release;
  */
 class Snippet implements ArgumentInterface
 {
+    /**
+     * @param Config $config
+     * @param Version $staticVersion
+     */
     public function __construct(
         private readonly Config $config,
         private readonly Version $staticVersion
@@ -22,6 +26,8 @@ class Snippet implements ArgumentInterface
     }
 
     /**
+     * The rum.js <script> tag's attributes.
+     *
      * @return array<string, string>|null attributes for the <script>, or null for no tag
      */
     public function getAttributes(): ?array

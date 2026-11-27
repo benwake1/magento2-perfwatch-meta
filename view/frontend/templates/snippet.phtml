@@ -7,5 +7,6 @@
 $viewModel = $block->getData('view_model');
 $attributes = $viewModel->getAttributes();
 if ($attributes): ?>
-<script async<?php foreach ($attributes as $attr => $value): ?> <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>></script>
+<script async<?php foreach ($attributes as $attr => $value): ?>
+ <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>></script>
 <?php endif; ?>

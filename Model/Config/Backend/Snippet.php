@@ -3,7 +3,13 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Model\Config\Backend;
 
+use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
+use Magento\Framework\Data\Collection\AbstractDb;
+use Magento\Framework\Model\Context;
+use Magento\Framework\Model\ResourceModel\AbstractResource;
+use Magento\Framework\Registry;
 use Magento\Framework\Exception\LocalizedException;
 use PerfWatch\Meta\Model\SnippetUrl;
 
@@ -13,6 +19,35 @@ use PerfWatch\Meta\Model\SnippetUrl;
  */
 class Snippet extends Value
 {
+    /**
+     * @param Context $context
+     * @param Registry $registry
+     * @param ScopeConfigInterface $config
+     * @param TypeListInterface $cacheTypeList
+     * @param SnippetUrl $snippetUrl
+     * @param AbstractResource|null $resource
+     * @param AbstractDb|null $resourceCollection
+     * @param mixed[] $data
+     */
+    public function __construct(
+        Context $context,
+        Registry $registry,
+        ScopeConfigInterface $config,
+        TypeListInterface $cacheTypeList,
+        private readonly SnippetUrl $snippetUrl,
+        ?AbstractResource $resource = null,
+        ?AbstractDb $resourceCollection = null,
+        array $data = []
+    ) {
+        parent::__construct($context, $registry, $config, $cacheTypeList, $resource, $resourceCollection, $data);
+    }
+
+    /**
+     * Keeps only the rum.js URL, or refuses the save.
+     *
+     * @return $this
+     * @throws LocalizedException
+     */
     public function beforeSave()
     {
         $value = trim((string)$this->getValue());
@@ -21,11 +56,12 @@ class Snippet extends Value
             return parent::beforeSave();
         }
 
-        $url = SnippetUrl::parse($value);
+        $url = $this->snippetUrl->parse($value);
         if ($url === null) {
             throw new LocalizedException(__(
-                'The PerfWatch snippet wasn\'t recognised. Paste the line from the site\'s Install page in PerfWatch, '
-                . 'for example <script async src="https://perf.example.com/rum.js?key=..."></script>, or just its https URL.'
+                'The PerfWatch snippet wasn\'t recognised. Paste the line from the site\'s Install page in '
+                . 'PerfWatch, for example <script async src="https://perf.example.com/rum.js?key=..."></script>, '
+                . 'or just its https URL.'
             ));
         }
         $this->setValue($url);

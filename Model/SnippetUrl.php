@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Model;
 
+use Laminas\Uri\Http as HttpUri;
+
 /**
  * Pulls the rum.js URL out of what an admin pastes: the whole snippet PerfWatch
  * shows on its Install page, or just the URL. Only the URL is kept, so the
@@ -10,10 +12,16 @@ namespace PerfWatch\Meta\Model;
  */
 class SnippetUrl
 {
+    /** The options rum.js reads from its URL, in the order they're kept. */
+    private const OPTIONS = ['key', 'sample', 'conv', 'console', 'spa', 'endpoint'];
+
     /**
-     * @return string|null the normalised URL, or null when it isn't a PerfWatch rum.js URL with a key
+     * The normalised rum.js URL from a pasted snippet or URL.
+     *
+     * @param string $input the snippet, or just its URL
+     * @return string|null null when it isn't a PerfWatch rum.js URL with a key
      */
-    public static function parse(string $input): ?string
+    public function parse(string $input): ?string
     {
         $input = trim($input);
         if ($input === '') {
@@ -25,7 +33,8 @@ class SnippetUrl
         if (stripos($input, '<script') !== false) {
             preg_match_all('/\ssrc\s*=\s*(["\']?)([^"\'\s>]+)\1/i', $input, $m);
             foreach ($m[2] as $src) {
-                $url = self::parseUrl(html_entity_decode($src, ENT_QUOTES | ENT_HTML5));
+                // An attribute's only escape that matters in a URL is &amp; between options.
+                $url = $this->parseUrl(str_ireplace(['&amp;', '&#38;'], '&', $src));
                 if ($url !== null) {
                     return $url;
                 }
@@ -33,50 +42,99 @@ class SnippetUrl
             return null;
         }
 
-        return self::parseUrl($input);
+        return $this->parseUrl($input);
     }
 
-    private static function parseUrl(string $input): ?string
+    /**
+     * The scheme://host[:port] of a URL, for the Content Security Policy.
+     *
+     * @param string $url
+     * @return string|null null for a relative or unparseable URL
+     */
+    public function origin(string $url): ?string
     {
-        $parts = parse_url($input);
-        if (!is_array($parts) || empty($parts['host']) || empty($parts['scheme'])) {
+        $uri = $this->uri($url);
+        return $uri !== null ? $this->originOf($uri) : null;
+    }
+
+    /**
+     * One query option of a URL, such as the site key or the beacon endpoint.
+     *
+     * @param string $url
+     * @param string $name
+     * @return string|null null when it's missing or not a single value
+     */
+    public function option(string $url, string $name): ?string
+    {
+        $value = $this->uri($url)?->getQueryAsArray()[$name] ?? null;
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * Checks one URL and rebuilds it with only the options rum.js reads.
+     *
+     * @param string $input
+     * @return string|null
+     */
+    private function parseUrl(string $input): ?string
+    {
+        $uri = $this->uri($input);
+        if ($uri === null) {
             return null;
         }
-        $scheme = strtolower($parts['scheme']);
-        $host = strtolower($parts['host']);
+        $scheme = strtolower((string)$uri->getScheme());
+        $host = strtolower((string)$uri->getHost());
         // http only for a PerfWatch running on this machine, for testing.
         $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.test');
         if ($scheme !== 'https' && !($scheme === 'http' && $local)) {
             return null;
         }
-        if (!preg_match('~/rum\.js$~', $parts['path'] ?? '')) {
+        $path = (string)$uri->getPath();
+        if (!preg_match('~/rum\.js$~', $path)) {
             return null;
         }
 
-        parse_str($parts['query'] ?? '', $query);
+        $query = $uri->getQueryAsArray();
         if (!is_string($query['key'] ?? null) || !preg_match('/^[A-Za-z0-9_-]{8,64}$/', $query['key'])) {
             return null;
         }
-        // Keep only the options rum.js reads from its URL, in a stable order.
         $kept = [];
-        foreach (['key', 'sample', 'conv', 'console', 'spa', 'endpoint'] as $name) {
+        foreach (self::OPTIONS as $name) {
             if (isset($query[$name]) && is_string($query[$name]) && $query[$name] !== '') {
                 $kept[$name] = $query[$name];
             }
         }
 
-        $port = isset($parts['port']) ? ':' . (int)$parts['port'] : '';
-        return $scheme . '://' . $host . $port . $parts['path'] . '?' . http_build_query($kept, '', '&', PHP_QUERY_RFC3986);
+        return $this->originOf($uri) . $path . '?' . http_build_query($kept, '', '&', PHP_QUERY_RFC3986);
     }
 
-    /** scheme://host[:port] of a URL, for the Content Security Policy. */
-    public static function origin(string $url): ?string
+    /**
+     * An absolute http(s) URL, parsed.
+     *
+     * @param string $url
+     * @return HttpUri|null
+     */
+    private function uri(string $url): ?HttpUri
     {
-        $parts = parse_url($url);
-        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        try {
+            $uri = new HttpUri($url);
+        } catch (\Throwable) {
             return null;
         }
-        $port = isset($parts['port']) ? ':' . (int)$parts['port'] : '';
-        return strtolower($parts['scheme']) . '://' . strtolower($parts['host']) . $port;
+        return $uri->isAbsolute() && $uri->getHost() ? $uri : null;
+    }
+
+    /**
+     * Scheme, host and any port that isn't the scheme's default, lower case.
+     *
+     * @param HttpUri $uri
+     * @return string
+     */
+    private function originOf(HttpUri $uri): string
+    {
+        $scheme = strtolower((string)$uri->getScheme());
+        $port = (int)$uri->getPort();
+        $default = $scheme === 'https' ? 443 : 80;
+        return $scheme . '://' . strtolower((string)$uri->getHost()) . ($port && $port !== $default ? ':' . $port : '');
     }
 }

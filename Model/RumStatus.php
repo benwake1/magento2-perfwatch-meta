@@ -19,24 +19,25 @@ class RumStatus
 
     /**
      * @param ClientInterface $client
+     * @param SnippetUrl $snippetUrl
      */
-    public function __construct(private readonly ClientInterface $client)
-    {
+    public function __construct(
+        private readonly ClientInterface $client,
+        private readonly SnippetUrl $snippetUrl
+    ) {
     }
 
     /**
      * The status for a rum.js URL.
      *
-     * @param string $snippetUrl a URL SnippetUrl::parse() accepted
+     * @param string $snippetUrl a URL SnippetUrl accepted
      * @return array{state: string, last_seen: string|null}
      */
     public function check(string $snippetUrl): array
     {
-        $origin = SnippetUrl::origin($snippetUrl);
-        $query = (string)parse_url($snippetUrl, PHP_URL_QUERY);
-        parse_str($query, $params);
-        $key = $params['key'] ?? null;
-        if ($origin === null || !is_string($key) || $key === '') {
+        $origin = $this->snippetUrl->origin($snippetUrl);
+        $key = $this->snippetUrl->option($snippetUrl, 'key');
+        if ($origin === null || $key === null) {
             return ['state' => self::UNKNOWN_KEY, 'last_seen' => null];
         }
 

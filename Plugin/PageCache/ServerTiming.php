@@ -48,8 +48,9 @@ class ServerTiming
     }
 
     /**
-     * Notes whether the kernel is about to store this page: it does for a public,
-     * s-maxage response, and turns anything else away untouched.
+     * Notes whether the kernel is about to store this page.
+     *
+     * It stores a public, s-maxage response with a 200 or 404, and leaves anything else alone.
      *
      * @param Kernel $subject
      * @param ResponseHttp $response

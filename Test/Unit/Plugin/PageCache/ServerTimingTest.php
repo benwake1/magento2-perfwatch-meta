@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Test\Unit\Plugin\PageCache;
 
+use Laminas\Http\Header\GenericHeader;
 use Magento\Framework\App\PageCache\Kernel;
 use Magento\Framework\App\Response\Http as ResponseHttp;
 use PerfWatch\Meta\Model\Config;
@@ -30,7 +31,8 @@ class ServerTimingTest extends TestCase
             ->disableOriginalConstructor()
             ->onlyMethods(['getHeader', 'getHttpResponseCode', 'setHeader'])
             ->getMock();
-        $response->method('getHeader')->willReturn($cacheControl === '' ? false : \Laminas\Http\Header\GenericHeader::fromString('Cache-Control: ' . $cacheControl));
+        $header = $cacheControl === '' ? false : GenericHeader::fromString('Cache-Control: ' . $cacheControl);
+        $response->method('getHeader')->willReturn($header);
         $response->method('getHttpResponseCode')->willReturn($code);
         return $response;
     }
@@ -58,7 +60,8 @@ class ServerTimingTest extends TestCase
     {
         $plugin = $this->plugin();
         $kernel = $this->createMock(Kernel::class);
-        foreach ([['no-store, no-cache, must-revalidate, max-age=0', 200], ['public, s-maxage=60', 500]] as [$cc, $code]) {
+        $cases = [['no-store, no-cache, must-revalidate, max-age=0', 200], ['public, s-maxage=60', 500]];
+        foreach ($cases as [$cc, $code]) {
             $response = $this->response($cc, $code);
             $response->expects($this->never())->method('setHeader');
             $plugin->beforeProcess($kernel, $response);

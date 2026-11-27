@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Model\Csp;
 
+use Magento\Csp\Api\Data\PolicyInterface;
 use Magento\Csp\Api\PolicyCollectorInterface;
 use Magento\Csp\Model\Policy\FetchPolicy;
 use PerfWatch\Meta\Model\Config;
@@ -17,10 +18,22 @@ use PerfWatch\Meta\Model\SnippetUrl;
  */
 class SnippetPolicyCollector implements PolicyCollectorInterface
 {
-    public function __construct(private readonly Config $config)
-    {
+    /**
+     * @param Config $config
+     * @param SnippetUrl $snippetUrl
+     */
+    public function __construct(
+        private readonly Config $config,
+        private readonly SnippetUrl $snippetUrl
+    ) {
     }
 
+    /**
+     * Adds script-src and connect-src policies for the PerfWatch server.
+     *
+     * @param PolicyInterface[] $defaultPolicies policies from the collectors before this one
+     * @return PolicyInterface[]
+     */
     public function collect(array $defaultPolicies = []): array
     {
         $policies = $defaultPolicies;
@@ -28,7 +41,7 @@ class SnippetPolicyCollector implements PolicyCollectorInterface
             return $policies;
         }
         $url = $this->config->getLoadedSnippetUrl();
-        $origin = $url ? SnippetUrl::origin($url) : null;
+        $origin = $url !== null ? $this->snippetUrl->origin($url) : null;
         if ($origin === null) {
             return $policies;
         }
@@ -36,8 +49,8 @@ class SnippetPolicyCollector implements PolicyCollectorInterface
         $policies[] = new FetchPolicy('script-src', false, [$origin]);
 
         $connect = [$origin];
-        parse_str((string)parse_url($url, PHP_URL_QUERY), $query);
-        $endpoint = is_string($query['endpoint'] ?? null) ? SnippetUrl::origin($query['endpoint']) : null;
+        $endpointUrl = $this->snippetUrl->option($url, 'endpoint');
+        $endpoint = $endpointUrl !== null ? $this->snippetUrl->origin($endpointUrl) : null;
         if ($endpoint !== null && $endpoint !== $origin) {
             $connect[] = $endpoint;
         }

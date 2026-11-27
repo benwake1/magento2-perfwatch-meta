@@ -248,9 +248,9 @@ view/frontend/templates/snippet.phtml  renders the rum.js <script> tag
 The unit tests run without a Magento install: Composer pulls the Magento framework packages from the public [Mage-OS mirror](https://mirror.mage-os.org/), so no Marketplace keys are needed.
 
 ```bash
-composer install --ignore-platform-req=ext-*
+composer install '--ignore-platform-req=ext-*'
 composer test      # PHPUnit, Test/Unit
-composer lint      # Magento's coding standard (errors only; drop --warning-severity=0 to see the docblock warnings)
+composer lint      # Magento's coding standard, warnings included
 composer analyse   # PHPStan, level 6
 ```
 

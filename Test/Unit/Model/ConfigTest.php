@@ -7,6 +7,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\State;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\Config\Source\ListBlocks;
+use PerfWatch\Meta\Model\SnippetUrl;
 use PHPUnit\Framework\TestCase;
 
 class ConfigTest extends TestCase
@@ -21,7 +22,7 @@ class ConfigTest extends TestCase
         $scope->method('isSetFlag')->willReturnCallback(fn (string $path) => !empty($values[$path]));
         $state = $this->createMock(State::class);
         $state->method('getMode')->willReturn($mode);
-        return new Config($scope, $state);
+        return new Config($scope, $state, new SnippetUrl());
     }
 
     public function testTheModuleSnippetLoadsWhenOn(): void
@@ -40,7 +41,8 @@ class ConfigTest extends TestCase
         $config = $this->config([
             Config::XML_SNIPPET_ENABLED => 1,
             Config::XML_SNIPPET_URL => self::URL,
-            Config::XML_DESIGN_HEAD_INCLUDES => '<link rel="stylesheet" href="/x.css"><script async src="' . $other . '"></script>',
+            Config::XML_DESIGN_HEAD_INCLUDES => '<link rel="stylesheet" href="/x.css">'
+                . '<script async src="' . $other . '"></script>',
         ]);
         $this->assertTrue($config->isSnippetInDesignHead());
         $this->assertSame($other, $config->getLoadedSnippetUrl());
@@ -48,7 +50,10 @@ class ConfigTest extends TestCase
 
     public function testABadUrlSetFromTheCommandLineIsIgnored(): void
     {
-        $config = $this->config([Config::XML_SNIPPET_ENABLED => 1, Config::XML_SNIPPET_URL => 'http://evil.example/x.js']);
+        $config = $this->config([
+            Config::XML_SNIPPET_ENABLED => 1,
+            Config::XML_SNIPPET_URL => 'http://evil.example/x.js',
+        ]);
         $this->assertNull($config->getLoadedSnippetUrl());
     }
 
@@ -61,7 +66,8 @@ class ConfigTest extends TestCase
 
     public function testConversionNameKeepsOnlyWhatPerfWatchKeeps(): void
     {
-        $this->assertSame('order: placed', $this->config([Config::XML_CONVERSION_NAME => ' order: placed! '])->getConversionName());
+        $config = $this->config([Config::XML_CONVERSION_NAME => ' order: placed! ']);
+        $this->assertSame('order: placed', $config->getConversionName());
         $this->assertSame('order', $this->config([Config::XML_CONVERSION_NAME => '<>'])->getConversionName());
     }
 
@@ -70,7 +76,8 @@ class ConfigTest extends TestCase
         $this->assertSame('https://perf.example.com', $this->config([
             Config::XML_DESIGN_HEAD_INCLUDES => '<script async src="' . self::URL . '"></script>',
         ])->getReleaseServer());
-        $this->assertSame('https://perf.example.com', $this->config([Config::XML_SNIPPET_URL => self::URL])->getReleaseServer());
+        $config = $this->config([Config::XML_SNIPPET_URL => self::URL]);
+        $this->assertSame('https://perf.example.com', $config->getReleaseServer());
         $this->assertSame('https://other.example.com:8443', $this->config([
             Config::XML_SNIPPET_URL => self::URL,
             Config::XML_RELEASE_SERVER => 'https://Other.example.com:8443/some/path',

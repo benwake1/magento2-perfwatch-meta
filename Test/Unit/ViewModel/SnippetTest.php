@@ -28,7 +28,10 @@ class SnippetTest extends TestCase
     public function testTheTag(): void
     {
         $this->assertSame(['src' => self::URL], $this->viewModel(true)->getAttributes());
-        $this->assertSame(['src' => self::URL, 'data-release' => '1732701234'], $this->viewModel(true, false, Release::STATIC_VERSION)->getAttributes());
+        $this->assertSame(
+            ['src' => self::URL, 'data-release' => '1732701234'],
+            $this->viewModel(true, false, Release::STATIC_VERSION)->getAttributes()
+        );
     }
 
     public function testNothingWhenOffOrAlreadyInTheDesignHead(): void

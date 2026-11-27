@@ -16,8 +16,8 @@ class PageTypeResolver
     private array $prefixMap;
 
     /**
-     * @param array<string, string> $exactMap
-     * @param array<string, string> $prefixMap
+     * @param string[] $exactMap full action name => page type, from di.xml
+     * @param string[] $prefixMap action name prefix => page type, from di.xml
      */
     public function __construct(array $exactMap = [], array $prefixMap = [])
     {
@@ -27,6 +27,12 @@ class PageTypeResolver
         $this->prefixMap = $prefixMap;
     }
 
+    /**
+     * The page type for a full action name, such as product for catalog_product_view.
+     *
+     * @param string $fullActionName
+     * @return string
+     */
     public function resolve(string $fullActionName): string
     {
         $action = strtolower(trim($fullActionName));
@@ -47,6 +53,12 @@ class PageTypeResolver
         return $this->normalise($action);
     }
 
+    /**
+     * Lower case letters, digits, _ and -, at most 64 characters.
+     *
+     * @param string $type
+     * @return string
+     */
     private function normalise(string $type): string
     {
         $type = preg_replace('/[^a-z0-9_\-]+/', '_', strtolower(trim($type))) ?? '';

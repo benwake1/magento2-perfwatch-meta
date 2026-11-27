@@ -8,6 +8,7 @@ use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\HTTP\Client\Curl;
 use PerfWatch\Meta\Console\Command\Release;
 use PerfWatch\Meta\Model\Config;
+use PerfWatch\Meta\Model\SnippetUrl;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -29,8 +30,17 @@ class ReleaseTest extends TestCase
         });
     }
 
-    private function tester(string $savedToken = 'enc:saved', ?string $server = 'https://perf.example.com'): CommandTester
-    {
+    /**
+     * The command with this token saved and this server found.
+     *
+     * @param string $savedToken
+     * @param string|null $server
+     * @return CommandTester
+     */
+    private function tester(
+        string $savedToken = 'enc:saved',
+        ?string $server = 'https://perf.example.com'
+    ): CommandTester {
         $config = $this->createMock(Config::class);
         $config->method('getEncryptedDeployToken')->willReturn($savedToken);
         $config->method('getReleaseServer')->willReturn($server);
@@ -38,7 +48,7 @@ class ReleaseTest extends TestCase
         $encryptor->method('decrypt')->willReturnCallback(fn (string $v) => str_replace('enc:', '', $v));
         $version = $this->createMock(Version::class);
         $version->method('getValue')->willReturn('1764240000');
-        return new CommandTester(new Release($config, $encryptor, $version, $this->curl));
+        return new CommandTester(new Release($config, $encryptor, $version, $this->curl, new SnippetUrl()));
     }
 
     public function testMarksTheStaticVersionWithTheSavedToken(): void
@@ -60,7 +70,11 @@ class ReleaseTest extends TestCase
         $this->curl->method('getStatus')->willReturn(201);
 
         $tester = $this->tester();
-        $code = $tester->execute(['name' => 'v1.4.0', '--token' => 'given', '--server' => 'https://other.example.com/x']);
+        $code = $tester->execute([
+            'name' => 'v1.4.0',
+            '--token' => 'given',
+            '--server' => 'https://other.example.com/x',
+        ]);
         $this->assertSame(0, $code);
         $this->assertSame('Bearer given', $this->headers['Authorization']);
     }

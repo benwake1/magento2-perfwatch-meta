@@ -18,6 +18,10 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  */
 class Conversion implements ArgumentInterface
 {
+    /**
+     * @param Config $config
+     * @param CheckoutSession $checkoutSession
+     */
     public function __construct(
         private readonly Config $config,
         private readonly CheckoutSession $checkoutSession
@@ -25,6 +29,8 @@ class Conversion implements ArgumentInterface
     }
 
     /**
+     * The conversion tag's attributes for the order just placed.
+     *
      * @param bool $withValue false where there's no single order (multishipping)
      * @return array<string, string>|null attributes for the <meta>, or null for no tag
      */

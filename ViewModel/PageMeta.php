@@ -22,6 +22,13 @@ use Magento\Store\Model\StoreManagerInterface;
  */
 class PageMeta implements ArgumentInterface
 {
+    /**
+     * @param RequestInterface $request
+     * @param Config $config
+     * @param PageTypeResolver $pageTypeResolver
+     * @param CacheabilityInspector $cacheabilityInspector
+     * @param StoreManagerInterface $storeManager
+     */
     public function __construct(
         private readonly RequestInterface $request,
         private readonly Config $config,
@@ -32,6 +39,9 @@ class PageMeta implements ArgumentInterface
     }
 
     /**
+     * The page's meta tags.
+     *
+     * @param LayoutInterface $layout the page's layout, to check whether it can be cached
      * @return array<int, array<string, string>> attribute lists, one per <meta>
      */
     public function getTags(LayoutInterface $layout): array
@@ -39,7 +49,8 @@ class PageMeta implements ArgumentInterface
         $tags = [];
 
         if ($this->config->isPageTypeEnabled()) {
-            $tags[] = ['name' => 'page-type', 'content' => $this->pageTypeResolver->resolve($this->getFullActionName())];
+            $type = $this->pageTypeResolver->resolve($this->getFullActionName());
+            $tags[] = ['name' => 'page-type', 'content' => $type];
         }
 
         if ($this->config->isCacheableEnabled()) {

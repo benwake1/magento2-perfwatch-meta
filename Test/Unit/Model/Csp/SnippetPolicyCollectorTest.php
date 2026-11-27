@@ -6,6 +6,7 @@ namespace PerfWatch\Meta\Test\Unit\Model\Csp;
 use Magento\Csp\Model\Policy\FetchPolicy;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\Csp\SnippetPolicyCollector;
+use PerfWatch\Meta\Model\SnippetUrl;
 use PHPUnit\Framework\TestCase;
 
 class SnippetPolicyCollectorTest extends TestCase
@@ -15,7 +16,7 @@ class SnippetPolicyCollectorTest extends TestCase
         $config = $this->createMock(Config::class);
         $config->method('isCspWhitelistEnabled')->willReturn($enabled);
         $config->method('getLoadedSnippetUrl')->willReturn($url);
-        return new SnippetPolicyCollector($config);
+        return new SnippetPolicyCollector($config, new SnippetUrl());
     }
 
     /**
@@ -38,12 +39,16 @@ class SnippetPolicyCollectorTest extends TestCase
     public function testAllowsTheServerForTheScriptAndTheBeacon(): void
     {
         $policies = $this->collector('https://perf.example.com/rum.js?key=abcdefghij0123456789')->collect();
-        $this->assertSame(['script-src' => ['https://perf.example.com'], 'connect-src' => ['https://perf.example.com']], $this->hosts($policies));
+        $this->assertSame(
+            ['script-src' => ['https://perf.example.com'], 'connect-src' => ['https://perf.example.com']],
+            $this->hosts($policies)
+        );
     }
 
     public function testASeparateBeaconEndpointIsAllowedToo(): void
     {
-        $url = 'https://perf.example.com/rum.js?key=abcdefghij0123456789&endpoint=' . rawurlencode('https://beacon.example.com/api/beacon');
+        $url = 'https://perf.example.com/rum.js?key=abcdefghij0123456789&endpoint='
+            . rawurlencode('https://beacon.example.com/api/beacon');
         $this->assertSame(
             ['https://perf.example.com', 'https://beacon.example.com'],
             $this->hosts($this->collector($url)->collect())['connect-src']
@@ -60,7 +65,8 @@ class SnippetPolicyCollectorTest extends TestCase
 
     public function testAddsNothingWhenOffOrWithoutASnippet(): void
     {
-        $this->assertSame([], $this->collector('https://perf.example.com/rum.js?key=abcdefghij0123456789', false)->collect());
+        $url = 'https://perf.example.com/rum.js?key=abcdefghij0123456789';
+        $this->assertSame([], $this->collector($url, false)->collect());
         $this->assertSame([], $this->collector(null)->collect());
     }
 }

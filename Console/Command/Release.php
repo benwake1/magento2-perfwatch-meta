@@ -28,12 +28,14 @@ class Release extends Command
      * @param EncryptorInterface $encryptor
      * @param Version $staticVersion
      * @param ClientInterface $client
+     * @param SnippetUrl $snippetUrl
      */
     public function __construct(
         private readonly Config $config,
         private readonly EncryptorInterface $encryptor,
         private readonly Version $staticVersion,
-        private readonly ClientInterface $client
+        private readonly ClientInterface $client,
+        private readonly SnippetUrl $snippetUrl
     ) {
         parent::__construct();
     }
@@ -78,7 +80,9 @@ class Release extends Command
         }
 
         $option = $input->getOption('server');
-        $server = is_string($option) && $option !== '' ? SnippetUrl::origin($option) : $this->config->getReleaseServer();
+        $server = is_string($option) && $option !== ''
+            ? $this->snippetUrl->origin($option)
+            : $this->config->getReleaseServer();
         if ($server === null) {
             $output->writeln('<error>No PerfWatch server: add the snippet in the admin, set Releases > '
                 . 'PerfWatch Server, or pass --server.</error>');
@@ -134,6 +138,9 @@ class Release extends Command
         if (is_string($option) && trim($option) !== '') {
             return trim($option);
         }
+        // An environment variable keeps the token out of the process list and shell history, and
+        // Magento has no wrapper for reading one.
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction
         $env = getenv('PERFWATCH_DEPLOY_TOKEN');
         if (is_string($env) && trim($env) !== '') {
             return trim($env);

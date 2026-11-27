@@ -20,11 +20,13 @@ class Status extends Field
     /**
      * @param Context $context
      * @param RumStatus $rumStatus
-     * @param array<string, mixed> $data
+     * @param SnippetUrl $snippetUrl
+     * @param mixed[] $data
      */
     public function __construct(
         Context $context,
         private readonly RumStatus $rumStatus,
+        private readonly SnippetUrl $snippetUrl,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -55,7 +57,7 @@ class Status extends Field
             return $this->line('', (string)__('No snippet for this scope yet.'));
         }
         $status = $this->rumStatus->check($url);
-        $host = (string)SnippetUrl::origin($url);
+        $host = (string)$this->snippetUrl->origin($url);
         switch ($status['state']) {
             case RumStatus::RECEIVING:
                 $when = $status['last_seen'] !== null
@@ -94,10 +96,10 @@ class Status extends Field
 
         $head = $get(Config::XML_DESIGN_HEAD_INCLUDES);
         if (stripos($head, '/rum.js') !== false) {
-            return SnippetUrl::parse($head);
+            return $this->snippetUrl->parse($head);
         }
         return $this->_scopeConfig->isSetFlag(Config::XML_SNIPPET_ENABLED, $type, $code)
-            ? SnippetUrl::parse($get(Config::XML_SNIPPET_URL))
+            ? $this->snippetUrl->parse($get(Config::XML_SNIPPET_URL))
             : null;
     }
 
