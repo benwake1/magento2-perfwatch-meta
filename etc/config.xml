@@ -3,6 +3,12 @@
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <perfwatch_meta>
+            <snippet>
+                <!-- Off by default: most stores already paste the snippet into the design configuration. -->
+                <enabled>0</enabled>
+                <release>none</release>
+                <csp>1</csp>
+            </snippet>
             <page_type>
                 <enabled>1</enabled>
             </page_type>

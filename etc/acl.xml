@@ -7,7 +7,7 @@
                 <resource id="Magento_Backend::stores">
                     <resource id="Magento_Backend::stores_settings">
                         <resource id="Magento_Config::config">
-                            <resource id="PerfWatch_Meta::config" title="PerfWatch Meta Tags"/>
+                            <resource id="PerfWatch_Meta::config" title="PerfWatch Tracking"/>
                         </resource>
                     </resource>
                 </resource>

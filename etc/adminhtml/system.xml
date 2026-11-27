@@ -6,9 +6,39 @@
             <label>PerfWatch</label>
         </tab>
         <section id="perfwatch_meta" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
-            <label>Meta Tags</label>
+            <label>Tracking</label>
             <tab>perfwatch</tab>
             <resource>PerfWatch_Meta::config</resource>
+            <group id="snippet" translate="label comment" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Tracking Snippet</label>
+                <comment><![CDATA[Loads PerfWatch's rum.js on every frontend page, instead of pasting the snippet into Content &gt; Design &gt; Configuration &gt; HTML Head. If the snippet is still pasted there, the module adds nothing, so page views are never counted twice: remove it from there to use this setting. Also remove it from any theme layout file such as default_head_blocks.xml.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Add the Snippet</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="url" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Snippet</label>
+                    <comment><![CDATA[Paste the line from the site's Install page in PerfWatch, or just its URL. Only the rum.js URL is saved. Paste it again after changing Sample rate, Track conversions, Console messages or Single-page app in PerfWatch's site settings, since those change the snippet. Set it per store view when store views are different sites in PerfWatch.]]></comment>
+                    <backend_model>PerfWatch\Meta\Model\Config\Backend\Snippet</backend_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                    <validate>required-entry</validate>
+                </field>
+                <field id="release" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Release</label>
+                    <comment>Labels each page view with a release, so PerfWatch can compare before and after a deploy. The static content version changes every time setup:static-content:deploy runs.</comment>
+                    <source_model>PerfWatch\Meta\Model\Config\Source\Release</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="csp" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow PerfWatch in the Content Security Policy</label>
+                    <comment>Adds the PerfWatch server to script-src and connect-src. Magento 2.4.7+ enforces the policy on checkout, where rum.js is otherwise blocked. Applies to the snippet added here and to one pasted into the HTML Head.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
             <group id="page_type" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Page Type Tag</label>
                 <comment><![CDATA[Adds &lt;meta name="page-type" content="..."&gt; to every frontend page. PerfWatch's rum.js reads it and reports it as the page type.]]></comment>

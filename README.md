@@ -1,6 +1,6 @@
 # PerfWatch_Meta
 
-A Magento 2 module that adds meta tags to the `<head>` of frontend pages, for PerfWatch RUM. Every page gets:
+A Magento 2 module for PerfWatch RUM. It can load the PerfWatch snippet from the admin (with a switch to turn it on or off per store view), and it adds meta tags to the `<head>` of frontend pages. Every page gets:
 
 ```html
 <meta name="page-type" content="product">
@@ -16,7 +16,7 @@ and the order success page also gets:
 
 PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
-Requires Magento 2.4.4+ (PHP 8.1+). Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
+Requires Magento 2.4.4+ (PHP 8.1+) with `Magento_Csp` enabled, as it is by default. Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
 
 ## Install
 
@@ -47,17 +47,21 @@ In production mode, also run `bin/magento setup:di:compile` and `bin/magento set
 To check it, view the source of any page and look in `<head>`:
 
 ```bash
-curl -s https://your-store.test/ | grep -E 'name="(page-type|page-cacheable|perfwatch-currency)"'
+curl -s https://your-store.test/ | grep -E 'name="(page-type|page-cacheable|perfwatch-currency)"|/rum\.js'
 ```
 
 The conversion tag only appears after a real order, so check it by placing a test order and viewing the source of the success page.
 
 ## Configuration
 
-**Stores > Configuration > PerfWatch > Meta Tags** (default, website and store view scope):
+**Stores > Configuration > PerfWatch > Tracking** (default, website and store view scope):
 
 | Setting | Default | What it does |
 |---|---|---|
+| Tracking Snippet > Add the Snippet | No | Loads PerfWatch's `rum.js` on every frontend page |
+| Tracking Snippet > Snippet | | The line from the site's Install page in PerfWatch, or just its URL. Only the `rum.js` URL is saved |
+| Tracking Snippet > Release | Don't send a release | Or the static content version, which changes on each deploy, sent as `data-release` |
+| Tracking Snippet > Allow PerfWatch in the Content Security Policy | Yes | Adds the PerfWatch server to `script-src` and `connect-src` |
 | Page Type Tag > Enabled | Yes | Outputs `<meta name="page-type">` |
 | Page Cacheable Tag > Enabled | Yes | Outputs `<meta name="page-cacheable">` |
 | Page Cacheable Tag > List Non-cacheable Blocks | Developer mode only | When the page isn't cacheable, adds `data-blocks="block.a,block.b"` naming the offending blocks |
@@ -67,6 +71,21 @@ The conversion tag only appears after a real order, so check it by placing a tes
 | Conversion Tag > Order Value | Grand total, base currency | Sent as `data-value`. Also: subtotal in base currency, grand total in the currency the customer paid in, or no value |
 
 Flush the full-page cache after changing these settings, because cached pages keep the tags they were rendered with.
+
+## Adding the snippet from the admin
+
+Paste the snippet from PerfWatch's Install page into **Tracking Snippet > Snippet**, set **Add the Snippet** to Yes and flush the cache. The module renders the tag itself:
+
+```html
+<script async src="https://perf.example.com/rum.js?key=..." data-release="1732701234"></script>
+```
+
+- **Only the URL is kept.** On save the module takes the `src` out of what you pasted, checks it's an https `…/rum.js` URL with a site key (http is allowed for `localhost`, `127.0.0.1` and `.test` hosts), and keeps only the options `rum.js` reads (`key`, `sample`, `conv`, `console`, `spa`, `endpoint`). Anything else pasted never reaches the storefront.
+- **Paste it again after changing the site in PerfWatch.** Sample rate, Track conversions, Console messages and Single-page app all change the snippet.
+- **Never counted twice.** If the snippet is still pasted into **Content > Design > Configuration > HTML Head > Scripts and Style Sheets** for that store view, the module adds nothing. Remove it from there (and from any theme file such as `default_head_blocks.xml`, which the module can't see) to switch over.
+- **One site per store view.** Set the snippet at store view scope when store views are separate sites in PerfWatch.
+- **Full-page cache safe.** The tag only depends on store config and the deployed static version, so it's the same for every visitor.
+- **Content Security Policy.** Magento 2.4.7 and later enforce the policy on the checkout page, which blocks a script from a host that isn't allowed, so without this the checkout's page views are lost. The module adds the PerfWatch server to `script-src` (and to `connect-src`, for the beacon) whenever the snippet is loaded, whether by this module or from the HTML Head. Turn it off if you'd rather list the host in your own `csp_whitelist.xml`.
 
 ## How the page type is worked out
 
@@ -131,7 +150,7 @@ Only the name, the number and the currency code are sent: no order ID, customer,
 
 PerfWatch keeps a separate total per currency and never adds them together. The **Currency** filter uses `perfwatch-currency` from the page the visit started on, which is the currency the visitor was browsing in. A visitor browsing in EUR on a GBP-base store is filtered as EUR, and their order value shows under GBP with the default setting.
 
-It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings) and the updated tracking snippet, which ends in `&conv=1`, is on the store. Without that, PerfWatch can't link the success page to where the visit started, and drops the conversion.
+It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings) and the updated tracking snippet, which includes `&conv=1`, is on the store (paste it again into **Tracking Snippet > Snippet** if the module loads it). Without that, PerfWatch can't link the success page to where the visit started, and drops the conversion.
 
 ## Full-page cache safety
 
@@ -159,15 +178,21 @@ etc/adminhtml/system.xml
 Model/Config.php                       config reads, developer-mode gate
 Model/Config/Source/ListBlocks.php     No / Yes / Developer mode only
 Model/Config/Source/OrderValue.php     which order total is the conversion value
+Model/Config/Source/Release.php        what the snippet sends as the release
+Model/Config/Backend/Snippet.php       keeps only the rum.js URL from what's pasted
+Model/SnippetUrl.php                   parses and checks the rum.js URL
+Model/Csp/SnippetPolicyCollector.php   adds PerfWatch to the Content Security Policy
 Model/PageTypeResolver.php             action name -> page type
 Model/CacheabilityInspector.php        isCacheable() + offending block names
 ViewModel/PageMeta.php                 builds the page-type, page-cacheable and currency tags
 ViewModel/Conversion.php               builds the conversion tag from the last order
-view/frontend/layout/default.xml       adds the block to head.additional
+ViewModel/Snippet.php                  builds the rum.js <script> tag
+view/frontend/layout/default.xml       adds the meta and snippet blocks to head.additional
 view/frontend/layout/checkout_onepage_success.xml, multishipping_checkout_success.xml
                                        add the conversion block on success pages
 view/frontend/templates/meta.phtml     renders the page <meta> tags
 view/frontend/templates/conversion.phtml renders the conversion <meta> tag
+view/frontend/templates/snippet.phtml  renders the rum.js <script> tag
 ```
 
 ## Licence

@@ -5,12 +5,19 @@ namespace PerfWatch\Meta\Model;
 
 use PerfWatch\Meta\Model\Config\Source\ListBlocks;
 use PerfWatch\Meta\Model\Config\Source\OrderValue;
+use PerfWatch\Meta\Model\Config\Source\Release;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\State;
 use Magento\Store\Model\ScopeInterface;
 
 class Config
 {
+    public const XML_SNIPPET_ENABLED = 'perfwatch_meta/snippet/enabled';
+    public const XML_SNIPPET_URL = 'perfwatch_meta/snippet/url';
+    public const XML_SNIPPET_RELEASE = 'perfwatch_meta/snippet/release';
+    public const XML_SNIPPET_CSP = 'perfwatch_meta/snippet/csp';
+    /** Content > Design > Configuration > HTML Head > Scripts and Style Sheets */
+    public const XML_DESIGN_HEAD_INCLUDES = 'design/head/includes';
     public const XML_PAGE_TYPE_ENABLED = 'perfwatch_meta/page_type/enabled';
     public const XML_CACHEABLE_ENABLED = 'perfwatch_meta/page_cacheable/enabled';
     public const XML_CACHEABLE_LIST_BLOCKS = 'perfwatch_meta/page_cacheable/list_blocks';
@@ -23,6 +30,55 @@ class Config
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly State $appState
     ) {
+    }
+
+    public function isSnippetEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_SNIPPET_ENABLED, ScopeInterface::SCOPE_STORE);
+    }
+
+    /** The rum.js URL, checked again here in case it was set with bin/magento config:set. */
+    public function getSnippetUrl(): ?string
+    {
+        return SnippetUrl::parse((string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL, ScopeInterface::SCOPE_STORE));
+    }
+
+    public function getSnippetRelease(): string
+    {
+        $value = (string)$this->scopeConfig->getValue(self::XML_SNIPPET_RELEASE, ScopeInterface::SCOPE_STORE);
+        return $value === Release::STATIC_VERSION ? $value : Release::NONE;
+    }
+
+    public function isCspWhitelistEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_SNIPPET_CSP, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * The rum.js URL the storefront actually loads: the one pasted into the design
+     * configuration's HTML head if there is one (the module then adds nothing),
+     * otherwise this module's, when it's turned on.
+     */
+    public function getLoadedSnippetUrl(): ?string
+    {
+        if ($this->isSnippetInDesignHead()) {
+            return SnippetUrl::parse($this->getDesignHeadIncludes());
+        }
+        return $this->isSnippetEnabled() ? $this->getSnippetUrl() : null;
+    }
+
+    /**
+     * The snippet is already pasted into the design configuration's HTML head. Loading
+     * rum.js twice would send every page view twice, so the module then adds nothing.
+     */
+    public function isSnippetInDesignHead(): bool
+    {
+        return stripos($this->getDesignHeadIncludes(), '/rum.js') !== false;
+    }
+
+    private function getDesignHeadIncludes(): string
+    {
+        return (string)$this->scopeConfig->getValue(self::XML_DESIGN_HEAD_INCLUDES, ScopeInterface::SCOPE_STORE);
     }
 
     public function isPageTypeEnabled(): bool

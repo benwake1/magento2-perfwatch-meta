@@ -16,6 +16,15 @@
                     <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\PageMeta</argument>
                 </arguments>
             </block>
+            <!-- Loads rum.js when "Add the Snippet" is on. Store config only, so it's cache-safe like the tags above. -->
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.snippet"
+                   template="PerfWatch_Meta::snippet.phtml"
+                   after="perfwatch.meta">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Snippet</argument>
+                </arguments>
+            </block>
         </referenceBlock>
     </body>
 </page>

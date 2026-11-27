@@ -36,4 +36,13 @@
             </argument>
         </arguments>
     </type>
+
+    <!-- Lets the PerfWatch server through the Content Security Policy (see Model/Csp/SnippetPolicyCollector). -->
+    <type name="Magento\Csp\Model\CompositePolicyCollector">
+        <arguments>
+            <argument name="collectors" xsi:type="array">
+                <item name="perfwatch_snippet" xsi:type="object" sortOrder="50">PerfWatch\Meta\Model\Csp\SnippetPolicyCollector\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

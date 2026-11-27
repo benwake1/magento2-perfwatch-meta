@@ -1,0 +1,11 @@
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+/** @var \PerfWatch\Meta\ViewModel\Snippet $viewModel */
+$viewModel = $block->getData('view_model');
+$attributes = $viewModel->getAttributes();
+if ($attributes): ?>
+<script async<?php foreach ($attributes as $attr => $value): ?> <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>></script>
+<?php endif; ?>
