@@ -74,6 +74,12 @@ class Status extends Field
                     '%1 doesn\'t know this site key. Copy the snippet again from the site\'s Install page.',
                     $host
                 ));
+            case RumStatus::UNSUPPORTED:
+                return $this->line('#8a5a00', (string)__(
+                    '%1 can\'t report this yet: it needs a newer version of PerfWatch. Page views may '
+                    . 'still be arriving; the site\'s dashboard shows them.',
+                    $host
+                ));
             default:
                 return $this->line('#8a5a00', (string)__('Couldn\'t reach %1 to check.', $host));
         }

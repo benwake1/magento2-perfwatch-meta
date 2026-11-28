@@ -16,6 +16,8 @@ class RumStatus
     public const WAITING = 'waiting';
     public const UNKNOWN_KEY = 'unknown_key';
     public const UNREACHABLE = 'unreachable';
+    /** A PerfWatch server from before the status check was added. */
+    public const UNSUPPORTED = 'unsupported';
 
     /**
      * @param ClientInterface $client
@@ -51,10 +53,12 @@ class RumStatus
         }
 
         $status = $this->client->getStatus();
-        if ($status === 404) {
-            return ['state' => self::UNKNOWN_KEY, 'last_seen' => null];
-        }
         $body = json_decode((string)$this->client->getBody(), true);
+        if ($status === 404) {
+            // PerfWatch says {"site":false} for a key it doesn't know; any other 404 is a server without the check.
+            $known = is_array($body) && ($body['site'] ?? null) === false;
+            return ['state' => $known ? self::UNKNOWN_KEY : self::UNSUPPORTED, 'last_seen' => null];
+        }
         if ($status !== 200 || !is_array($body) || !isset($body['receiving'])) {
             return ['state' => self::UNREACHABLE, 'last_seen' => null];
         }
