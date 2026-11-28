@@ -15,6 +15,12 @@ class CacheabilityInspector
 {
     private const XPATH = '//block[@cacheable="false"]';
 
+    /**
+     * Whether the full-page cache can store this page.
+     *
+     * @param LayoutInterface $layout
+     * @return bool
+     */
     public function isCacheable(LayoutInterface $layout): bool
     {
         return $layout->isCacheable();
@@ -23,6 +29,7 @@ class CacheabilityInspector
     /**
      * Names of the blocks that make the page uncacheable.
      *
+     * @param LayoutInterface $layout
      * @return string[]
      */
     public function getNonCacheableBlocks(LayoutInterface $layout): array

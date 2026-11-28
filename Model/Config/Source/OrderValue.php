@@ -13,6 +13,11 @@ class OrderValue implements OptionSourceInterface
     public const GRAND_TOTAL = 'grand_total';
     public const BASE_SUBTOTAL = 'base_subtotal';
 
+    /**
+     * Options for the admin drop-down.
+     *
+     * @return array<int, array{value: string, label: \Magento\Framework\Phrase}>
+     */
     public function toOptionArray(): array
     {
         return [

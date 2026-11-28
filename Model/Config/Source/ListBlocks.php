@@ -11,6 +11,11 @@ class ListBlocks implements OptionSourceInterface
     public const YES = 1;
     public const DEVELOPER_ONLY = 2;
 
+    /**
+     * Options for the admin drop-down.
+     *
+     * @return array<int, array{value: int, label: \Magento\Framework\Phrase}>
+     */
     public function toOptionArray(): array
     {
         return [

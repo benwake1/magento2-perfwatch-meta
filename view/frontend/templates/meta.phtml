@@ -6,5 +6,6 @@
 /** @var \PerfWatch\Meta\ViewModel\PageMeta $viewModel */
 $viewModel = $block->getData('view_model');
 foreach ($viewModel->getTags($block->getLayout()) as $attributes): ?>
-<meta<?php foreach ($attributes as $attr => $value): ?> <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>>
+<meta<?php foreach ($attributes as $attr => $value): ?>
+ <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>>
 <?php endforeach; ?>

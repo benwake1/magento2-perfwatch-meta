@@ -10,6 +10,7 @@ use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
+use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
@@ -21,6 +22,13 @@ use Magento\Store\Model\StoreManagerInterface;
  */
 class PageMeta implements ArgumentInterface
 {
+    /**
+     * @param RequestInterface $request
+     * @param Config $config
+     * @param PageTypeResolver $pageTypeResolver
+     * @param CacheabilityInspector $cacheabilityInspector
+     * @param StoreManagerInterface $storeManager
+     */
     public function __construct(
         private readonly RequestInterface $request,
         private readonly Config $config,
@@ -31,6 +39,9 @@ class PageMeta implements ArgumentInterface
     }
 
     /**
+     * The page's meta tags.
+     *
+     * @param LayoutInterface $layout the page's layout, to check whether it can be cached
      * @return array<int, array<string, string>> attribute lists, one per <meta>
      */
     public function getTags(LayoutInterface $layout): array
@@ -38,7 +49,8 @@ class PageMeta implements ArgumentInterface
         $tags = [];
 
         if ($this->config->isPageTypeEnabled()) {
-            $tags[] = ['name' => 'page-type', 'content' => $this->pageTypeResolver->resolve($this->getFullActionName())];
+            $type = $this->pageTypeResolver->resolve($this->getFullActionName());
+            $tags[] = ['name' => 'page-type', 'content' => $type];
         }
 
         if ($this->config->isCacheableEnabled()) {
@@ -54,24 +66,30 @@ class PageMeta implements ArgumentInterface
         }
 
         if ($this->config->isCurrencyEnabled()) {
-            $currency = (string)$this->storeManager->getStore()->getCurrentCurrencyCode();
+            $store = $this->storeManager->getStore();
+            $currency = $store instanceof Store ? (string)$store->getCurrentCurrencyCode() : '';
             if (preg_match('/^[A-Z]{3}$/', $currency)) {
                 $tags[] = ['name' => 'perfwatch-currency', 'content' => $currency];
+            }
+        }
+
+        if ($this->config->isStoreTagEnabled()) {
+            $code = (string)$this->storeManager->getStore()->getCode();
+            if ($code !== '') {
+                $tags[] = ['name' => 'perfwatch:dim:store', 'content' => $code];
             }
         }
 
         return $tags;
     }
 
+    /**
+     * The route_controller_action name, as layout handles use it.
+     *
+     * @return string empty outside an HTTP request
+     */
     private function getFullActionName(): string
     {
-        if ($this->request instanceof HttpRequest) {
-            return (string)$this->request->getFullActionName();
-        }
-        return implode('_', array_filter([
-            $this->request->getRouteName(),
-            $this->request->getControllerName(),
-            $this->request->getActionName(),
-        ]));
+        return $this->request instanceof HttpRequest ? (string)$this->request->getFullActionName() : '';
     }
 }
