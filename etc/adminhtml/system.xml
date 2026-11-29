@@ -25,6 +25,13 @@
                     </depends>
                     <validate>required-entry</validate>
                 </field>
+                <field id="live_hosts" translate="label comment" type="textarea" sortOrder="22" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Live Hosts</label>
+                    <comment><![CDATA[Only add the snippet on these hosts, one per line (shop.example.com, or *.example.com for every subdomain). A staging or development copy of the live database keeps this setting but runs on another host, so it sends nothing to PerfWatch. Leave empty to add it on every host. PerfWatch also leaves out page views from subdomains named like staging., dev. or demo., unless the site's settings count them. A snippet pasted into the HTML Head isn't affected.]]></comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
                 <field id="status" translate="label" type="note" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Status</label>
                     <frontend_model>PerfWatch\Meta\Block\Adminhtml\System\Config\Status</frontend_model>

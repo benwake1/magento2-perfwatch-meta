@@ -16,6 +16,7 @@ class Config
     public const XML_SNIPPET_URL = 'perfwatch_meta/snippet/url';
     public const XML_SNIPPET_RELEASE = 'perfwatch_meta/snippet/release';
     public const XML_SNIPPET_CSP = 'perfwatch_meta/snippet/csp';
+    public const XML_SNIPPET_LIVE_HOSTS = 'perfwatch_meta/snippet/live_hosts';
     /** Content > Design > Configuration > HTML Head > Scripts and Style Sheets */
     public const XML_DESIGN_HEAD_INCLUDES = 'design/head/includes';
     public const XML_PAGE_TYPE_ENABLED = 'perfwatch_meta/page_type/enabled';
@@ -63,6 +64,53 @@ class Config
     {
         $value = (string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL, ScopeInterface::SCOPE_STORE);
         return $this->snippetUrl->parse($value);
+    }
+
+    /**
+     * The hosts the module adds the snippet on, lower case; empty means every host.
+     *
+     * A staging copy of the live database keeps this setting but answers on another
+     * host, so it sends nothing. Entries may be full URLs (only the host is kept) or
+     * *.example.com for every subdomain.
+     *
+     * @return list<string>
+     */
+    public function getLiveHosts(): array
+    {
+        $value = strtolower((string)$this->scopeConfig->getValue(
+            self::XML_SNIPPET_LIVE_HOSTS,
+            ScopeInterface::SCOPE_STORE
+        ));
+        $hosts = [];
+        foreach (preg_split('/[\s,]+/', $value) ?: [] as $entry) {
+            $entry = (string)preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $entry);
+            $host = (string)preg_replace('#[/:?].*$#', '', $entry);
+            if ($host !== '') {
+                $hosts[] = $host;
+            }
+        }
+        return array_values(array_unique($hosts));
+    }
+
+    /**
+     * Whether the snippet is added on this host: on the Live Hosts list, or there's no list.
+     *
+     * @param string $host the request's host, without the port
+     * @return bool
+     */
+    public function isLiveHost(string $host): bool
+    {
+        $live = $this->getLiveHosts();
+        if ($live === []) {
+            return true;
+        }
+        $host = strtolower(rtrim($host, '.'));
+        foreach ($live as $entry) {
+            if ($entry === $host || (str_starts_with($entry, '*.') && str_ends_with($host, substr($entry, 1)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
