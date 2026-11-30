@@ -63,6 +63,7 @@ The conversion tag only appears after a real order, so check it by placing a tes
 |---|---|---|
 | Tracking Snippet > Add the Snippet | No | Loads PerfWatch's `rum.js` on every frontend page |
 | Tracking Snippet > Snippet | | The line from the site's Install page in PerfWatch, or just its URL. Only the `rum.js` URL is saved |
+| Tracking Snippet > Live Hosts | | Only add the snippet on these hosts, one per line (`*.example.com` for every subdomain). Empty adds it everywhere |
 | Tracking Snippet > Status | | Not a setting: says whether PerfWatch is receiving page views from this scope's snippet, asked when the page opens |
 | Tracking Snippet > Release | Don't send a release | Or the static content version, which changes on each deploy, sent as `data-release` |
 | Tracking Snippet > Allow PerfWatch in the Content Security Policy | Yes | Adds the PerfWatch server to `script-src` and `connect-src` |
@@ -96,8 +97,9 @@ Paste the snippet from PerfWatch's Install page into **Tracking Snippet > Snippe
 - **Only the URL is kept.** On save the module takes the `src` out of what you pasted, checks it's an https `…/rum.js` URL with a site key (http is allowed for `localhost`, `127.0.0.1` and `.test` hosts), and keeps only the options `rum.js` reads (`key`, `sample`, `conv`, `console`, `spa`, `endpoint`). Anything else pasted never reaches the storefront.
 - **Nothing to paste again.** Sample rate, Track conversions, Console messages and Single-page app come from PerfWatch's site settings along with `rum.js` itself, and stores pick up a change within about five minutes. Older snippets with `&sample=` or `&conv=1` in them still work; the site's settings win.
 - **Never counted twice.** If the snippet is still pasted into **Content > Design > Configuration > HTML Head > Scripts and Style Sheets** for that store view, the module adds nothing. Remove it from there (and from any theme file such as `default_head_blocks.xml`, which the module can't see) to switch over.
+- **Staging copies send nothing.** Set **Live Hosts** to the live store's host names. A staging or development copy of the live database keeps the setting but answers on another host, so the module leaves the tag out there and no page views leave the browser. PerfWatch also drops page views from subdomains named like a staging copy (`staging.`, `dev.`, `uat.`, `test.`, `preview.`, `demo.`) and from the site's staging hosts, unless the site's **Count page views from** setting lists them. A copy that answers on the live host name itself (a hosts-file override, say) can't be told apart: turn **Add the Snippet** off there.
 - **One site per store view.** Set the snippet at store view scope when store views are separate sites in PerfWatch.
-- **Full-page cache safe.** The tag only depends on store config and the deployed static version, so it's the same for every visitor.
+- **Full-page cache safe.** The tag only depends on store config, the deployed static version and the host, so it's the same for every visitor. The host is part of every full-page cache key (built-in and Varnish).
 - **Content Security Policy.** Magento 2.4.7 and later enforce the policy on the checkout page, which blocks a script from a host that isn't allowed, so without this the checkout's page views are lost. The module adds the PerfWatch server to `script-src` (and to `connect-src`, for the beacon) whenever the snippet is loaded, whether by this module or from the HTML Head. Turn it off if you'd rather list the host in your own `csp_whitelist.xml`.
 
 ## How the page type is worked out

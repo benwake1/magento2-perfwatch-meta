@@ -84,4 +84,22 @@ class ConfigTest extends TestCase
         ])->getReleaseServer());
         $this->assertNull($this->config([])->getReleaseServer());
     }
+
+    public function testLiveHosts(): void
+    {
+        $this->assertTrue($this->config([])->isLiveHost('staging.example.com'));
+
+        $config = $this->config([
+            Config::XML_SNIPPET_LIVE_HOSTS
+                => "https://Shop.Example.com/\n*.preview.example.com\r\n\nwww.example.com:443",
+        ]);
+        $this->assertSame(['shop.example.com', '*.preview.example.com', 'www.example.com'], $config->getLiveHosts());
+        $this->assertTrue($config->isLiveHost('shop.example.com'));
+        $this->assertTrue($config->isLiveHost('SHOP.example.com.'));
+        $this->assertTrue($config->isLiveHost('www.example.com'));
+        $this->assertTrue($config->isLiveHost('pr-12.preview.example.com'));
+        $this->assertFalse($config->isLiveHost('preview.example.com'));
+        $this->assertFalse($config->isLiveHost('staging.example.com'));
+        $this->assertFalse($config->isLiveHost('shop.example.com.staging.test'));
+    }
 }
