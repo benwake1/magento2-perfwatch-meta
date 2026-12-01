@@ -23,29 +23,61 @@ It also adds a `Server-Timing: fpc;desc=HIT|MISS` header to pages from Magento's
 
 ## Install
 
-With Composer, from the Magento root (the repository is private, so Composer needs GitHub access to it):
+### With Composer (recommended)
+
+From the Magento root:
 
 ```bash
-composer config repositories.perfwatch-meta vcs git@github.com:benwake1/magento2-perfwatch-meta.git
-composer require perfwatch/module-meta:dev-main
-```
-
-Or copy this repository into `app/code/PerfWatch/Meta`:
-
-```bash
-git clone git@github.com:benwake1/magento2-perfwatch-meta.git app/code/PerfWatch/Meta
-rm -rf app/code/PerfWatch/Meta/.git
-```
-
-Then enable it:
-
-```bash
+composer require perfwatch/module-meta
 bin/magento module:enable PerfWatch_Meta
 bin/magento setup:upgrade
 bin/magento cache:flush
 ```
 
-In production mode, also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy` as you normally would after `setup:upgrade`.
+In production mode, also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy` after `setup:upgrade`, as you would for any module.
+
+Composer installs the latest release, `^1.5` for example, so `composer update perfwatch/module-meta` gets fixes and new settings but never a breaking change. Releases are listed on [Packagist](https://packagist.org/packages/perfwatch/module-meta) and on the repository's Releases page. Each one says what changed.
+
+<details>
+<summary>Without Packagist: straight from GitHub</summary>
+
+If your Composer setup only allows packages you've listed, or you want a branch that isn't released yet, add the repository yourself. GitHub's public API is rate-limited without a token, so a CI build may need `composer config --global github-oauth.github.com <token>`.
+
+```bash
+composer config repositories.perfwatch-meta vcs https://github.com/benwake1/magento2-perfwatch-meta
+composer require perfwatch/module-meta            # the latest release
+composer require perfwatch/module-meta:dev-main   # or the main branch, unreleased
+```
+
+</details>
+
+### Without Composer
+
+Copy a release into `app/code/PerfWatch/Meta`, then run the same `bin/magento` commands as above:
+
+```bash
+mkdir -p app/code/PerfWatch/Meta
+curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/heads/main.tar.gz \
+  | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
+```
+
+For a release, change `heads/main` to `tags/v1.5.0`. Updating this way means copying it over again. With Composer, it's one command.
+
+### Requirements
+
+- Magento Open Source or Adobe Commerce 2.4.4 or later, or Mage-OS. Tested end to end on 2.4.8.
+- PHP 8.1 or later. CI runs on PHP 8.2, 8.3 and 8.4.
+- `Magento_Csp` enabled, as it is by default.
+- A PerfWatch server, with a site added for the store. The site's Install page gives the snippet.
+
+### Updating and removing
+
+```bash
+composer update perfwatch/module-meta
+bin/magento setup:upgrade && bin/magento cache:flush
+```
+
+To remove it, run `bin/magento module:disable PerfWatch_Meta`, then `composer remove perfwatch/module-meta` and `bin/magento setup:upgrade`. Its settings stay in `core_config_data` under `perfwatch_meta/`. They're harmless, but you can delete them.
 
 To check it, view the source of any page and look in `<head>`:
 
@@ -256,7 +288,20 @@ composer lint      # Magento's coding standard, warnings included
 composer analyse   # PHPStan, level 6
 ```
 
-GitHub Actions runs all three on PHP 8.2, 8.3 and 8.4 (`.github/workflows/ci.yml`).
+GitHub Actions runs all three on PHP 8.2, 8.3 and 8.4 (`.github/workflows/ci.yml`). They must pass before a pull request merges into `main` (see [`.github/rulesets`](.github/rulesets/README.md)).
+
+### Releasing
+
+Versions come from Git tags, not from `composer.json`, and Packagist picks up a new tag by itself. Follow [semantic versioning](https://semver.org): a new setting or feature is a minor version, a fix is a patch, and anything that breaks an existing install is a major version.
+
+```bash
+git switch main && git pull
+git tag -a v1.5.0 -m "v1.5.0"
+git push origin v1.5.0
+gh release create v1.5.0 --generate-notes
+```
+
+Tags can't be moved or deleted once pushed (the `release tags` ruleset), so check `main` is green first.
 
 ## Licence
 

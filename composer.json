@@ -3,7 +3,6 @@
     "description": "Loads the PerfWatch RUM snippet and adds page-type, page-cacheable, currency and order conversion meta tags for PerfWatch RUM.",
     "type": "magento2-module",
     "license": "proprietary",
-    "version": "1.4.0",
     "require": {
         "php": ">=8.1",
         "magento/framework": "*",
