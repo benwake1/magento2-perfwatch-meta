@@ -25,6 +25,15 @@
                     <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Snippet</argument>
                 </arguments>
             </block>
+            <!-- Signed in or guest, worked out in the browser, so the cached HTML is the same for everyone. -->
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.customer"
+                   template="PerfWatch_Meta::customer.phtml"
+                   after="perfwatch.snippet">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Customer</argument>
+                </arguments>
+            </block>
         </referenceBlock>
     </body>
 </page>

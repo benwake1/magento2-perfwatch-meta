@@ -1,0 +1,10 @@
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+/** @var \PerfWatch\Meta\ViewModel\Customer $viewModel */
+$viewModel = $block->getData('view_model');
+if ($viewModel->isEnabled()): ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $viewModel->getScript(), false) ?>
+<?php endif; ?>

@@ -24,6 +24,9 @@
             <store>
                 <enabled>1</enabled>
             </store>
+            <customer>
+                <enabled>1</enabled>
+            </customer>
             <conversion>
                 <enabled>1</enabled>
                 <name>order</name>
