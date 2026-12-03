@@ -105,7 +105,8 @@ class PageMeta implements ArgumentInterface
     /**
      * The optional dimensions turned on in More Filters, by name. A product page
      * and a category page never share one, so a page carries at most four with
-     * the store, leaving room under rum.js's five for one of the site's own.
+     * the store. Signed-in Shoppers adds the customer dimension in the browser,
+     * which makes rum.js's five; turning one off leaves room for one of the site's own.
      *
      * @return array<string, string>
      */
