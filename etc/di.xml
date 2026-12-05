@@ -8,7 +8,7 @@
         exactMap:  full action name  => page type   (checked first)
         prefixMap: action name prefix => page type   (longest matching prefix wins)
 
-        Anything unmapped falls back to the full action name, e.g. "contact_index_index".
+        Anything unmapped falls back to the full action name, e.g. "sales_guest_form".
     -->
     <type name="PerfWatch\Meta\Model\PageTypeResolver">
         <arguments>
@@ -24,6 +24,9 @@
                 <item name="checkout_index_index" xsi:type="string">checkout</item>
                 <item name="checkout_onepage_success" xsi:type="string">success</item>
                 <item name="multishipping_checkout_success" xsi:type="string">success</item>
+                <item name="contact_index_index" xsi:type="string">contact</item>
+                <item name="customer_account_login" xsi:type="string">login</item>
+                <item name="customer_account_create" xsi:type="string">register</item>
             </argument>
             <argument name="prefixMap" xsi:type="array">
                 <item name="customer_" xsi:type="string">account</item>
@@ -33,6 +36,7 @@
                 <item name="newsletter_manage_" xsi:type="string">account</item>
                 <item name="vault_cards_" xsi:type="string">account</item>
                 <item name="downloadable_customer_" xsi:type="string">account</item>
+                <item name="catalog_product_compare_" xsi:type="string">compare</item>
             </argument>
         </arguments>
     </type>

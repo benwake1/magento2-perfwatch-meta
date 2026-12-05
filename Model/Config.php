@@ -30,6 +30,13 @@ class Config
     public const XML_CONVERSION_ENABLED = 'perfwatch_meta/conversion/enabled';
     public const XML_CONVERSION_NAME = 'perfwatch_meta/conversion/name';
     public const XML_CONVERSION_VALUE = 'perfwatch_meta/conversion/value';
+    public const XML_CONVERSION_HANDLES = 'perfwatch_meta/conversion/extra_handles';
+    public const XML_SIGNALS_TIMINGS = 'perfwatch_meta/signals/timings';
+    public const XML_SIGNALS_ADD_TO_CART = 'perfwatch_meta/signals/add_to_cart';
+    public const XML_DIM_PRODUCT_TYPE = 'perfwatch_meta/dimensions/product_type';
+    public const XML_DIM_FILTERED = 'perfwatch_meta/dimensions/filtered';
+    public const XML_DIM_LOCALE = 'perfwatch_meta/dimensions/locale';
+    public const XML_DIM_THEME = 'perfwatch_meta/dimensions/theme';
 
     /**
      * @param ScopeConfigInterface $scopeConfig
@@ -302,5 +309,60 @@ class Config
         $field = (string)$this->scopeConfig->getValue(self::XML_CONVERSION_VALUE, ScopeInterface::SCOPE_STORE);
         $allowed = [OrderValue::BASE_GRAND_TOTAL, OrderValue::GRAND_TOTAL, OrderValue::BASE_SUBTOTAL, OrderValue::NONE];
         return in_array($field, $allowed, true) ? $field : OrderValue::BASE_GRAND_TOTAL;
+    }
+
+    /**
+     * Other pages that count as an order success page, as layout handles in lower case.
+     *
+     * For checkouts with their own success page (a payment module's, say). Each entry
+     * is a full action name such as mymodule_checkout_success, or another handle the
+     * page carries, such as cms_page_view_id_order-complete for one CMS page.
+     *
+     * @return list<string>
+     */
+    public function getExtraConversionHandles(): array
+    {
+        $value = strtolower((string)$this->scopeConfig->getValue(
+            self::XML_CONVERSION_HANDLES,
+            ScopeInterface::SCOPE_STORE
+        ));
+        $handles = [];
+        foreach (preg_split('/[\s,]+/', $value) ?: [] as $entry) {
+            if (preg_match('/^[a-z0-9_.-]+$/', $entry) === 1) {
+                $handles[] = $entry;
+            }
+        }
+        return array_values(array_unique($handles));
+    }
+
+    /**
+     * Whether pages time Magento's own milestones (minicart, checkout, gallery) for PerfWatch.
+     *
+     * @return bool
+     */
+    public function isTimingsEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_SIGNALS_TIMINGS, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * Whether adding to the cart is sent to PerfWatch as a micro-conversion.
+     *
+     * @return bool
+     */
+    public function isAddToCartEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_SIGNALS_ADD_TO_CART, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * Whether pages carry the given extra dimension.
+     *
+     * @param string $path one of the XML_DIM_* constants
+     * @return bool
+     */
+    public function isDimensionEnabled(string $path): bool
+    {
+        return $this->scopeConfig->isSetFlag($path, ScopeInterface::SCOPE_STORE);
     }
 }

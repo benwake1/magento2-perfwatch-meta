@@ -51,9 +51,38 @@ class ServerTimingTest extends TestCase
         $plugin = $this->plugin();
         $kernel = $this->createMock(Kernel::class);
         $response = $this->response('public, max-age=86400, s-maxage=86400');
-        $response->expects($this->once())->method('setHeader')->with('Server-Timing', 'fpc;desc=MISS', false);
+        $_SERVER['REQUEST_TIME_FLOAT'] = microtime(true) - 0.25;
+        $response->expects($this->once())->method('setHeader')->with(
+            'Server-Timing',
+            $this->callback(function (string $value): bool {
+                $this->assertMatchesRegularExpression('/^fpc;desc=MISS, app;dur=(\d+\.\d)$/', $value);
+                preg_match('/dur=([\d.]+)/', $value, $m);
+                $this->assertGreaterThanOrEqual(250.0, (float)$m[1]);
+                $this->assertLessThan(10000.0, (float)$m[1]);
+                return true;
+            }),
+            false
+        );
         $plugin->beforeProcess($kernel, $response);
         $plugin->afterProcess($kernel, null, $response);
+    }
+
+    public function testAMissWithoutAStartTimeHasNoDuration(): void
+    {
+        $saved = $_SERVER['REQUEST_TIME_FLOAT'] ?? null;
+        unset($_SERVER['REQUEST_TIME_FLOAT']);
+        try {
+            $plugin = $this->plugin();
+            $kernel = $this->createMock(Kernel::class);
+            $response = $this->response('public, s-maxage=60');
+            $response->expects($this->once())->method('setHeader')->with('Server-Timing', 'fpc;desc=MISS', false);
+            $plugin->beforeProcess($kernel, $response);
+            $plugin->afterProcess($kernel, null, $response);
+        } finally {
+            if ($saved !== null) {
+                $_SERVER['REQUEST_TIME_FLOAT'] = $saved;
+            }
+        }
     }
 
     public function testAPageTheCacheWontStoreGetsNoHeader(): void

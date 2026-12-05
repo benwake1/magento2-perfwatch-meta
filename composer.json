@@ -8,6 +8,7 @@
         "magento/framework": "*",
         "magento/module-store": "*",
         "magento/module-theme": "*",
+        "magento/module-catalog": "*",
         "magento/module-config": "*",
         "magento/module-backend": "*",
         "magento/module-checkout": "*",

@@ -75,7 +75,7 @@
                 </field>
                 <field id="server_timing" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Cache Hit Header</label>
-                    <comment><![CDATA[Adds Server-Timing: fpc;desc=HIT or MISS to pages from Magento's built-in full-page cache, so PerfWatch can compare cached and uncached page views. With Varnish, set the header in the VCL instead (see the module's README).]]></comment>
+                    <comment><![CDATA[Adds Server-Timing: fpc;desc=HIT or MISS to pages from Magento's built-in full-page cache, so PerfWatch can compare cached and uncached page views. On a MISS it also adds app;dur with the milliseconds Magento took to build the page. With Varnish, set the header in the VCL instead (see the module's README).]]></comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
@@ -92,6 +92,30 @@
                 <comment><![CDATA[Adds &lt;meta name="perfwatch:dim:store" content="default"&gt; with the store view code, so PerfWatch can filter by store view when several share one site.]]></comment>
                 <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="dimensions" translate="label comment" sortOrder="28" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>More Filters</label>
+                <comment><![CDATA[Adds more &lt;meta name="perfwatch:dim:..."&gt; tags, each a filter in PerfWatch. All are cache-safe: they come from the page, the store view and its theme, never from the visitor. PerfWatch keeps at most 5 filters per page view, counting the store view tag.]]></comment>
+                <field id="product_type" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Product Type</label>
+                    <comment>On product pages: simple, configurable, bundle, grouped, virtual or downloadable.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="filtered" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Filtered Category</label>
+                    <comment>On category pages: yes when layered navigation filters are applied, otherwise no.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="locale" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Locale</label>
+                    <comment>The store view's locale, such as en_GB.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="theme" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Theme</label>
+                    <comment>The storefront theme code, such as Magento/luma or Hyva/default. Useful while moving to a new theme.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
@@ -117,6 +141,27 @@
                     <depends>
                         <field id="enabled">1</field>
                     </depends>
+                </field>
+                <field id="extra_handles" translate="label comment" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Other Success Pages</label>
+                    <comment><![CDATA[For checkouts that finish somewhere other than checkout/onepage/success, such as a third-party payment module's own success page. One full action name (or other layout handle) per line, such as paypal_express_success or amazon_payv2_checkout_success. Listed pages are never full-page cached, so avoid broad handles such as cms_page_view, which is on every CMS page including the home page. Leave empty to use only the standard success page.]]></comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
+            <group id="signals" translate="label comment" sortOrder="35" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Magento Timings and Add to Cart</label>
+                <comment><![CDATA[A small script, on Luma and Hyvä, that tells PerfWatch when Magento's own parts of the page are ready, and when a visitor adds to the cart. Cache-safe: the script is the same for every visitor.]]></comment>
+                <field id="timings" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Magento Timings</label>
+                    <comment>Sends the time until customer data, the mini cart, the checkout, its payment step, the product gallery and swatches were ready, named magento.customer_data, magento.minicart and so on. PerfWatch keeps at most 10 timings per page view.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="add_to_cart" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Add to Cart Conversions</label>
+                    <comment>Sends the micro-conversion micro:add_to_cart when an item is added to the cart. Counts once "Track conversions" is on for the site in PerfWatch.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
             <group id="release" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
