@@ -53,15 +53,15 @@ composer require perfwatch/module-meta:dev-main   # or the main branch, unreleas
 
 ### Without Composer
 
-Copy a release into `app/code/PerfWatch/Meta`, then run the same `bin/magento` commands as above:
+Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.5.1`), then run the same `bin/magento` commands as above:
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/heads/main.tar.gz \
+curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.5.1.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
-For a release, change `heads/main` to `tags/v1.5.0`. Updating this way means copying it over again. With Composer, it's one command.
+To try the unreleased main branch instead, change `tags/v1.5.1` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
 
 ### Requirements
 
@@ -77,12 +77,16 @@ composer update perfwatch/module-meta
 bin/magento setup:upgrade && bin/magento cache:flush
 ```
 
+In production mode, run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy` after `setup:upgrade` here too, or the store keeps the old compiled code.
+
 To remove it, run `bin/magento module:disable PerfWatch_Meta`, then `composer remove perfwatch/module-meta` and `bin/magento setup:upgrade`. Its settings stay in `core_config_data` under `perfwatch_meta/`. They're harmless, but you can delete them.
+
+After removing it, or moving between Composer and `app/code`, reload PHP-FPM (for example `sudo systemctl reload php8.3-fpm`) or flush OPcache however your host does it. Servers with `opcache.validate_timestamps=0`, common in production, otherwise keep loading the old file list and look for the module where it no longer is, and every page fails with an error until PHP-FPM is reloaded. Most deploy tools already reload it.
 
 To check it, view the source of any page and look in `<head>`:
 
 ```bash
-curl -s https://your-store.test/ | grep -E 'name="(page-type|page-cacheable|perfwatch-currency)"|/rum\.js'
+curl -s https://your-store.test/ | grep -E 'name="(page-type|page-cacheable|perfwatch-currency)"|rum\.js'
 ```
 
 The conversion tag only appears after a real order, so check it by placing a test order and viewing the source of the success page.
