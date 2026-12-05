@@ -25,6 +25,15 @@
                     <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Snippet</argument>
                 </arguments>
             </block>
+            <!-- Magento timings and add-to-cart micro-conversions for rum.js. Store config only, so cache-safe too. -->
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.signals"
+                   template="PerfWatch_Meta::signals.phtml"
+                   after="perfwatch.snippet">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Signals</argument>
+                </arguments>
+            </block>
         </referenceBlock>
     </body>
 </page>

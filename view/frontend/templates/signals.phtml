@@ -1,0 +1,11 @@
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+/** @var \PerfWatch\Meta\ViewModel\Signals $viewModel */
+$viewModel = $block->getData('view_model');
+$script = $viewModel->getScript();
+if ($script !== null): ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>
+<?php endif; ?>

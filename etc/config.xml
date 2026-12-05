@@ -24,10 +24,21 @@
             <store>
                 <enabled>1</enabled>
             </store>
+            <dimensions>
+                <product_type>1</product_type>
+                <filtered>1</filtered>
+                <locale>1</locale>
+                <theme>1</theme>
+            </dimensions>
+            <signals>
+                <timings>1</timings>
+                <add_to_cart>1</add_to_cart>
+            </signals>
             <conversion>
                 <enabled>1</enabled>
                 <name>order</name>
                 <value>base_grand_total</value>
+                <extra_handles/>
             </conversion>
             <release>
                 <token backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>

@@ -14,7 +14,9 @@ use PerfWatch\Meta\Model\Config;
  *
  * The kernel only runs when the built-in cache is the one in use; with Varnish,
  * set the header in the VCL instead (see the README). On a miss the header is
- * added after the kernel has stored the page, so it never ends up in the cache.
+ * added after the kernel has stored the page, so it never ends up in the cache,
+ * and it carries `app;dur=<ms>`: how long PHP spent on the request so far, which
+ * PerfWatch shows as the backend share of TTFB.
  */
 class ServerTiming
 {
@@ -76,9 +78,29 @@ class ServerTiming
     public function afterProcess(Kernel $subject, $result, ResponseHttp $response)
     {
         if ($this->storing && $this->config->isCacheHeaderEnabled()) {
-            $response->setHeader(self::HEADER, 'fpc;desc=MISS', false);
+            $value = 'fpc;desc=MISS';
+            $duration = $this->appDuration();
+            if ($duration !== null) {
+                $value .= ', app;dur=' . $duration;
+            }
+            $response->setHeader(self::HEADER, $value, false);
         }
         $this->storing = false;
         return $result;
+    }
+
+    /**
+     * Milliseconds since PHP started on this request, or null when that is unknown.
+     *
+     * @return string|null
+     */
+    private function appDuration(): ?string
+    {
+        $start = $_SERVER['REQUEST_TIME_FLOAT'] ?? null; // phpcs:ignore Magento2.Security.Superglobal
+        if (!is_float($start) && !is_int($start)) {
+            return null;
+        }
+        $ms = (microtime(true) - (float)$start) * 1000;
+        return $ms >= 0 && $ms < 600000 ? number_format($ms, 1, '.', '') : null;
     }
 }

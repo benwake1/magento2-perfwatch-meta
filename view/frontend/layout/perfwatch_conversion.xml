@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    Added by PerfWatch\Meta\Observer\AddConversionHandle to the pages listed in
+    Conversions > Extra Success Pages. The order is read from the checkout session,
+    as on Magento's own success page, so the block is cacheable="false".
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="perfwatch.conversion"
+                   template="PerfWatch_Meta::conversion.phtml"
+                   cacheable="false"
+                   after="perfwatch.meta">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Conversion</argument>
+                    <argument name="with_value" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

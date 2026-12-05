@@ -7,7 +7,11 @@ A Magento 2 module for PerfWatch RUM. It can load the PerfWatch snippet from the
 <meta name="page-cacheable" content="true">
 <meta name="perfwatch-currency" content="EUR">
 <meta name="perfwatch:dim:store" content="default">
+<meta name="perfwatch:dim:locale" content="en_GB">
+<meta name="perfwatch:dim:theme" content="Magento/luma">
 ```
+
+Product pages add `perfwatch:dim:product_type` (`simple`, `configurable` and so on) and category pages add `perfwatch:dim:filtered` (`yes` when layered navigation filters are applied).
 
 and the order success page also gets:
 
@@ -15,11 +19,15 @@ and the order success page also gets:
 <meta name="perfwatch-conversion" content="order" data-value="49.99" data-currency="GBP">
 ```
 
-PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, `perfwatch:dim:store` a custom dimension with the store view code, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
+PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, the `perfwatch:dim:*` tags custom filters (store view, locale, theme, product type, filtered category), and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
 Requires Magento 2.4.4+ (PHP 8.1+) with `Magento_Csp` enabled, as it is by default. Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
 
-It also adds a `Server-Timing: fpc;desc=HIT|MISS` header to pages from Magento's built-in full-page cache, and a `bin/magento perfwatch:release` command that marks a deploy in PerfWatch.
+It also adds:
+
+- A `Server-Timing: fpc;desc=HIT|MISS` header to pages from Magento's built-in full-page cache, with `app;dur` on a miss.
+- A small script that times Magento's own parts of the page (customer data, mini cart, checkout, gallery, swatches) and reports add to cart as a micro-conversion.
+- A `bin/magento perfwatch:release` command that marks a deploy in PerfWatch.
 
 ## Install
 
@@ -106,12 +114,19 @@ The conversion tag only appears after a real order, so check it by placing a tes
 | Page Type Tag > Enabled | Yes | Outputs `<meta name="page-type">` |
 | Page Cacheable Tag > Enabled | Yes | Outputs `<meta name="page-cacheable">` |
 | Page Cacheable Tag > List Non-cacheable Blocks | Developer mode only | When the page isn't cacheable, adds `data-blocks="block.a,block.b"` naming the offending blocks |
-| Page Cacheable Tag > Cache Hit Header | Yes | Adds `Server-Timing: fpc;desc=HIT` or `MISS` to pages from the built-in full-page cache |
+| Page Cacheable Tag > Cache Hit Header | Yes | Adds `Server-Timing: fpc;desc=HIT` or `MISS` to pages from the built-in full-page cache, with `app;dur` (how long Magento took) on a `MISS` |
 | Currency Tag > Enabled | Yes | Outputs `<meta name="perfwatch-currency">` with the currency the visitor is shopping in |
 | Store View Tag > Enabled | Yes | Outputs `<meta name="perfwatch:dim:store">` with the store view code |
+| More Filters > Product Type | Yes | `perfwatch:dim:product_type` on product pages: `simple`, `configurable`, `bundle` and so on |
+| More Filters > Filtered Category | Yes | `perfwatch:dim:filtered` on category pages: `yes` when layered navigation filters are applied, otherwise `no` |
+| More Filters > Locale | Yes | `perfwatch:dim:locale`: the store view's locale, such as `en_GB` |
+| More Filters > Theme | Yes | `perfwatch:dim:theme`: the theme code, such as `Magento/luma` or `Hyva/default`. Useful while moving to a new theme |
 | Conversion Tag > Enabled | Yes | Outputs `<meta name="perfwatch-conversion">` on the order success page |
 | Conversion Tag > Conversion Name | `order` | The name shown on the PerfWatch Conversions page |
 | Conversion Tag > Order Value | Grand total, base currency | Sent as `data-value`. Also: subtotal in base currency, grand total in the currency the customer paid in, or no value |
+| Conversion Tag > Other Success Pages | | Full action names, one per line, of other pages a checkout finishes on, such as `paypal_express_success`. See [How conversions are marked](#how-conversions-are-marked) |
+| Magento Timings and Add to Cart > Magento Timings | Yes | Sends `magento.customer_data`, `magento.minicart`, `magento.checkout`, `magento.checkout_step`, `magento.gallery` and `magento.swatches` timings. See [Magento timings and add to cart](#magento-timings-and-add-to-cart) |
+| Magento Timings and Add to Cart > Add to Cart Conversions | Yes | Sends the micro-conversion `micro:add_to_cart` when an item is added to the cart |
 
 Default scope only:
 
@@ -119,6 +134,8 @@ Default scope only:
 |---|---|
 | Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted |
 | Releases > PerfWatch Server | Where to send releases, when it can't be read from the snippet |
+
+PerfWatch keeps at most 5 `perfwatch:dim:*` filters per page view (store view included), so with every filter on, one page has at most 5. Values are cut to 100 characters.
 
 Flush the full-page cache after changing these settings, because cached pages keep the tags they were rendered with.
 
@@ -144,7 +161,7 @@ The module takes the request's full action name (`route_controller_action`, whic
 
 1. **Exact match** from the `exactMap` list.
 2. Otherwise the **longest matching prefix** from the `prefixMap` list.
-3. Otherwise the **full action name itself**, e.g. `contact_index_index`.
+3. Otherwise the **full action name itself**, e.g. `sales_guest_form`.
 
 The result is lowercased and anything other than `a-z 0-9 _ -` becomes `_`.
 
@@ -159,6 +176,10 @@ The result is lowercased and anything other than `a-z 0-9 _ -` becomes `_`.
 | `checkout_cart_index` | `cart` |
 | `checkout_index_index` | `checkout` |
 | `checkout_onepage_success`, `multishipping_checkout_success` | `success` |
+| `contact_index_index` | `contact` |
+| `customer_account_login` | `login` |
+| `customer_account_create` | `register` |
+| `catalog_product_compare_*` | `compare` |
 | `customer_*`, `sales_order_*`, `wishlist_*`, `review_customer_*`, `newsletter_manage_*`, `vault_cards_*`, `downloadable_customer_*` | `account` |
 | anything else | the full action name |
 
@@ -172,7 +193,7 @@ Both lists are `di.xml` array arguments on `PerfWatch\Meta\Model\PageTypeResolve
 <type name="PerfWatch\Meta\Model\PageTypeResolver">
     <arguments>
         <argument name="exactMap" xsi:type="array">
-            <item name="contact_index_index" xsi:type="string">contact</item>
+            <item name="sales_guest_form" xsi:type="string">order_lookup</item>
             <item name="blog_post_view" xsi:type="string">blog</item>
         </argument>
         <argument name="prefixMap" xsi:type="array">
@@ -201,6 +222,21 @@ Only the name, the number and the currency code are sent: no order ID, customer,
 
 PerfWatch keeps a separate total per currency and never adds them together. The **Currency** filter uses `perfwatch-currency` from the page the visit started on, which is the currency the visitor was browsing in. A visitor browsing in EUR on a GBP-base store is filtered as EUR, and their order value shows under GBP with the default setting.
 
+### Other success pages
+
+Some payment modules finish the checkout on their own page instead of `checkout/onepage/success`. List those pages' full action names in **Conversion Tag > Other Success Pages**, one per line:
+
+```
+paypal_express_success
+amazon_payv2_checkout_success
+```
+
+To find a page's full action name, look at the `<body>` classes on that page: one of them is the full action name with `_` turned into `-` (`paypal-express-success`).
+
+Any other layout handle the page carries works too, such as `cms_page_view_id_order-complete` for one CMS page. Keep to handles that only the success page has: a broad one such as `cms_page_view` is on every CMS page, the home page included, and would stop all of them being cached.
+
+The module adds a `perfwatch_conversion` layout handle to those pages, which carries the same conversion block as the standard success page. That block is `cacheable="false"`, so **a listed page is never full-page cached**: list only pages a visitor sees once, after paying. The order is read from the checkout session in the same way, so a module that doesn't set the last order there shows the conversion name without a value.
+
 It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings); the snippet doesn't change, and stores pick it up within about five minutes. Without it, PerfWatch can't link the success page to where the visit started, and drops the conversion.
 
 ## Cache hits and misses
@@ -208,7 +244,7 @@ It only counts in PerfWatch once **Track conversions** is turned on for the site
 With Magento's built-in full-page cache, pages get a `Server-Timing` header that `rum.js` sends with the page view, so PerfWatch can split TTFB and LCP into cache hits and misses:
 
 - `fpc;desc=HIT`: served from the cache.
-- `fpc;desc=MISS`: rendered now and stored for next time. The header is added after the page is stored, so it never ends up in the cache.
+- `fpc;desc=MISS, app;dur=412`: rendered now and stored for next time. `app;dur` is how long Magento took to build the page, in milliseconds, so PerfWatch can tell slow PHP from a slow network. The header is added after the page is stored, so it never ends up in the cache.
 - No header: a page the cache doesn't store (not public, or not a 200 or 404). Its `page-cacheable` tag says why.
 
 With Varnish the built-in cache doesn't run, so set the header in `vcl_deliver` instead:
@@ -221,7 +257,34 @@ if (obj.hits > 0) {
 }
 ```
 
-A CDN in front can add its own, such as `cdn-cache;desc=HIT`; PerfWatch keeps the CDN and server results apart.
+On Fastly (Adobe Commerce Cloud), add a custom VCL snippet of type `deliver`. Fastly's own `x-cache` says whether its edge had the page:
+
+```vcl
+if (fastly_info.state ~ "^(HIT|HIT-STALE|HIT-SYNTH)") {
+    set resp.http.Server-Timing = if(resp.http.Server-Timing, resp.http.Server-Timing ", ", "") "cdn-cache;desc=HIT";
+} else {
+    set resp.http.Server-Timing = if(resp.http.Server-Timing, resp.http.Server-Timing ", ", "") "cdn-cache;desc=MISS";
+}
+```
+
+Any other CDN can add its own the same way, such as `cdn-cache;desc=HIT`; PerfWatch keeps the CDN and server results apart. Browsers only expose `Server-Timing` to `rum.js` for the page's own response, and a CDN that strips the header hides it: check it reaches the browser with `curl -sI https://your-store.test/ | grep -i server-timing`.
+
+## Magento timings and add to cart
+
+A small inline script (`perfwatch.signals`, on the `default` handle) measures when Magento's own parts of the page are ready, as `performance.measure` entries that `rum.js` sends with the page view:
+
+| Timing | When |
+|---|---|
+| `magento.customer_data` | Customer data (the private content sections) has loaded |
+| `magento.minicart` | The mini cart has its contents |
+| `magento.checkout` | The checkout has finished loading |
+| `magento.checkout_step` | The payment step has loaded |
+| `magento.gallery` | The product gallery's first image has loaded |
+| `magento.swatches` | Swatches are ready |
+
+Each is the time since the page started loading. It works on Luma and Blank (through RequireJS and Magento's own events) and on Hyvä (through its `private-content-loaded` event and Alpine). A timing that doesn't apply to a page is simply not sent. PerfWatch keeps at most 10 timings per page view.
+
+With **Add to Cart Conversions** on, adding an item to the cart (Luma's `ajax:addToCart` event, or the cart's item count going up on Hyvä) sends the micro-conversion `micro:add_to_cart`, so the Conversions page can compare how fast pages were for visitors who added to the cart. Like orders, it only counts once **Track conversions** is on for the site.
 
 ## Marking releases
 
@@ -232,6 +295,26 @@ bin/magento perfwatch:release                # named after the static content ve
 bin/magento perfwatch:release v1.42.0 --note="Checkout refactor"
 ```
 
+On Adobe Commerce Cloud, add it to the `post_deploy` hook in `.magento.app.yaml` and set `PERFWATCH_DEPLOY_TOKEN` as a sensitive environment variable:
+
+```yaml
+hooks:
+    post_deploy: |
+        php ./bin/magento perfwatch:release || true
+```
+
+From CI, for example a GitHub Actions step that runs on the server after the deploy:
+
+```yaml
+- name: Mark the release in PerfWatch
+  env:
+    PERFWATCH_DEPLOY_TOKEN: ${{ secrets.PERFWATCH_DEPLOY_TOKEN }}
+  continue-on-error: true
+  run: bin/magento perfwatch:release "${GITHUB_SHA::7}" --note="${{ github.event.head_commit.message }}"
+```
+
+The command exits with 1 when it can't mark the release (no token, PerfWatch unreachable, token turned down). `|| true`, or `continue-on-error: true` in GitHub Actions, keeps that from failing the deploy.
+
 It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the snippet's URL. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
 
 ## Full-page cache safety
@@ -239,7 +322,9 @@ It posts to PerfWatch's `/api/deploys`, so the charts show where the release wen
 - The tags come from a plain template block (`perfwatch.meta`) inside `head.additional`, added on the `default` handle. They're rendered into the HTML that gets cached, so cached hits carry the tags without extra work.
 - The block has no `cacheable="false"`, no `ttl` (so no ESI) and isn't private content. The module never makes a page uncacheable.
 - It only uses page-level inputs: the action name, the layout, store config, the store view and the current currency. It doesn't read the session, customer or quote, so a cached copy is correct for every visitor. The current currency is part of Magento's HTTP context, so the full-page cache (built-in or Varnish) already keeps one copy of each page per currency.
-- The conversion tag is the one exception: it reads the checkout session, so it's a separate block (`perfwatch.conversion`) that is only added on the success page layout handles. Magento never caches success pages, and the block is also `cacheable="false"` as a safety net, so an order total can never be stored in the full-page cache.
+- The `perfwatch:dim:*` filters come from the page (product type, layered navigation state), the store view's locale and its theme, all of which are the same for every visitor of a cached URL.
+- The signals script (`perfwatch.signals`) is the same text on every page and reads nothing on the server; everything it measures happens in the browser.
+- The conversion tag is the one exception: it reads the checkout session, so it's a separate block (`perfwatch.conversion`) that is only added on the success page layout handles. Magento never caches success pages, and the block is also `cacheable="false"` as a safety net, so an order total can never be stored in the full-page cache. Pages listed in **Other Success Pages** get the same block, so they stop being cached too; that is why the list should only hold pages shown after an order.
 
 ## What PerfWatch does with it
 
@@ -258,6 +343,8 @@ registration.php, composer.json
 etc/module.xml, etc/config.xml, etc/acl.xml, etc/di.xml
 etc/adminhtml/system.xml, etc/frontend/di.xml
 Model/Config.php                       config reads, developer-mode gate
+etc/frontend/events.xml                adds the conversion handle to Other Success Pages
+Observer/AddConversionHandle.php       the perfwatch_conversion handle
 Model/Config/Source/ListBlocks.php     No / Yes / Developer mode only
 Model/Config/Source/OrderValue.php     which order total is the conversion value
 Model/Config/Source/Release.php        what the snippet sends as the release
@@ -270,13 +357,16 @@ Block/Adminhtml/System/Config/Status.php  the Status line in the admin
 Plugin/PageCache/ServerTiming.php      Server-Timing HIT / MISS on the built-in full-page cache
 Console/Command/Release.php            bin/magento perfwatch:release
 Model/CacheabilityInspector.php        isCacheable() + offending block names
-ViewModel/PageMeta.php                 builds the page-type, page-cacheable, currency and store tags
+ViewModel/PageMeta.php                 builds the page-type, page-cacheable, currency and perfwatch:dim:* tags
+ViewModel/Signals.php                  builds the Magento timings and add to cart script
 ViewModel/Conversion.php               builds the conversion tag from the last order
 ViewModel/Snippet.php                  builds the rum.js <script> tag
 view/frontend/layout/default.xml       adds the meta and snippet blocks to head.additional
 view/frontend/layout/checkout_onepage_success.xml, multishipping_checkout_success.xml
                                        add the conversion block on success pages
+view/frontend/layout/perfwatch_conversion.xml  the conversion block on Other Success Pages
 view/frontend/templates/meta.phtml     renders the page <meta> tags
+view/frontend/templates/signals.phtml  renders the Magento timings script
 view/frontend/templates/conversion.phtml renders the conversion <meta> tag
 view/frontend/templates/snippet.phtml  renders the rum.js <script> tag
 ```

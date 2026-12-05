@@ -57,6 +57,16 @@ class ConfigTest extends TestCase
         $this->assertNull($config->getLoadedSnippetUrl());
     }
 
+    public function testOtherSuccessPagesKeepHandlesWithHyphensAndDropJunk(): void
+    {
+        $config = $this->config([Config::XML_CONVERSION_HANDLES =>
+            "Paypal_Express_Success\r\ncms_page_view_id_order-complete, x<y\n\npaypal_express_success"]);
+        $this->assertSame(
+            ['paypal_express_success', 'cms_page_view_id_order-complete'],
+            $config->getExtraConversionHandles()
+        );
+    }
+
     public function testListingBlocksDefaultsToDeveloperModeOnly(): void
     {
         $values = [Config::XML_CACHEABLE_LIST_BLOCKS => ListBlocks::DEVELOPER_ONLY];
