@@ -95,6 +95,14 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
+            <group id="customer" translate="label comment" sortOrder="28" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Signed-in Shoppers</label>
+                <comment><![CDATA[Tells PerfWatch whether the shopper is signed in, as the "customer" dimension (signed-in or guest), so you can compare them. It's worked out in the browser from Magento's customer data, so cached pages stay the same for everyone. Works with Luma, Blank and Hyvä.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
             <group id="conversion" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Conversion Tag</label>
                 <comment><![CDATA[Adds &lt;meta name="perfwatch-conversion"&gt; to the order success page, so PerfWatch can compare conversion rates for fast and slow visits. It only counts once "Track conversions" is on for the site in PerfWatch and the updated snippet is installed. No customer or order details are sent, only the name below, the order value and its currency.]]></comment>

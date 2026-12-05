@@ -25,6 +25,7 @@ class Config
     public const XML_CACHE_HEADER = 'perfwatch_meta/page_cacheable/server_timing';
     public const XML_CURRENCY_ENABLED = 'perfwatch_meta/currency/enabled';
     public const XML_STORE_ENABLED = 'perfwatch_meta/store/enabled';
+    public const XML_CUSTOMER_ENABLED = 'perfwatch_meta/customer/enabled';
     public const XML_RELEASE_TOKEN = 'perfwatch_meta/release/token';
     public const XML_RELEASE_SERVER = 'perfwatch_meta/release/server';
     public const XML_CONVERSION_ENABLED = 'perfwatch_meta/conversion/enabled';
@@ -227,6 +228,16 @@ class Config
     public function isStoreTagEnabled(): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_STORE_ENABLED, ScopeInterface::SCOPE_STORE);
+    }
+
+    /**
+     * Whether pages tell PerfWatch if the shopper is signed in, as the "customer" dimension.
+     *
+     * @return bool
+     */
+    public function isCustomerTagEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_CUSTOMER_ENABLED, ScopeInterface::SCOPE_STORE);
     }
 
     /**

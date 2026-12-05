@@ -17,7 +17,7 @@ and the order success page also gets:
 
 PerfWatch's `rum.js` reads all of them: `page-type` becomes the **Page type** filter, `page-cacheable` the **Full-page cache** filter, `perfwatch-currency` the **Currency** filter, `perfwatch:dim:store` a custom dimension with the store view code, and `perfwatch-conversion` marks the visit as converted for the **Conversions** page (see [What PerfWatch does with it](#what-perfwatch-does-with-it)).
 
-Requires Magento 2.4.4+ (PHP 8.1+) with `Magento_Csp` enabled, as it is by default. Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
+Requires Magento 2.4.6+ (PHP 8.2+) with `Magento_Csp` enabled, as it is by default. Works with Luma, Blank and Hyvä, since all of them render the `head.additional` block.
 
 It also adds a `Server-Timing: fpc;desc=HIT|MISS` header to pages from Magento's built-in full-page cache, and a `bin/magento perfwatch:release` command that marks a deploy in PerfWatch.
 
@@ -65,8 +65,8 @@ To try the unreleased main branch instead, change `tags/v1.5.1` to `heads/main`.
 
 ### Requirements
 
-- Magento Open Source or Adobe Commerce 2.4.4 or later, or Mage-OS. Tested end to end on 2.4.8.
-- PHP 8.1 or later. CI runs on PHP 8.2, 8.3 and 8.4.
+- Magento Open Source or Adobe Commerce 2.4.6 or later, or Mage-OS. Tested end to end on 2.4.8.
+- PHP 8.2 or later. CI runs on PHP 8.2, 8.3 and 8.4.
 - `Magento_Csp` enabled, as it is by default.
 - A PerfWatch server, with a site added for the store. The site's Install page gives the snippet.
 
@@ -109,6 +109,7 @@ The conversion tag only appears after a real order, so check it by placing a tes
 | Page Cacheable Tag > Cache Hit Header | Yes | Adds `Server-Timing: fpc;desc=HIT` or `MISS` to pages from the built-in full-page cache |
 | Currency Tag > Enabled | Yes | Outputs `<meta name="perfwatch-currency">` with the currency the visitor is shopping in |
 | Store View Tag > Enabled | Yes | Outputs `<meta name="perfwatch:dim:store">` with the store view code |
+| Signed-in Shoppers > Enabled | Yes | Sends the `customer` dimension, `signed-in` or `guest`, worked out in the browser |
 | Conversion Tag > Enabled | Yes | Outputs `<meta name="perfwatch-conversion">` on the order success page |
 | Conversion Tag > Conversion Name | `order` | The name shown on the PerfWatch Conversions page |
 | Conversion Tag > Order Value | Grand total, base currency | Sent as `data-value`. Also: subtotal in base currency, grand total in the currency the customer paid in, or no value |
@@ -245,6 +246,7 @@ It posts to PerfWatch's `/api/deploys`, so the charts show where the release wen
 
 - **Full-page cache filter**: every dashboard page can be narrowed to `cacheable` or `not cacheable` page views.
 - **Full-page cache split** on each metric page shows the p75 for both groups. It appears once a site sends the tag.
+- **Signed-in or guest**: the `customer` dimension is a filter on every dashboard page, so you can compare shoppers who are signed in with guests. Signed-in pages often run blocks that guests don't. The module works it out in the browser from Magento's customer data (Luma and Blank through `customer-data`, Hyvä through its `private-content-loaded` event), so the cached HTML stays the same for everyone. It uses one of the five custom dimensions PerfWatch allows.
 - **Currency filter**: every dashboard page can be narrowed to visitors shopping in one currency. It appears once page views carry at least two currencies.
 - **Conversions page**: visits are grouped by how fast their first page was (LCP, INP, CLS, TTFB) and compared on how often they reached the success page.
 - **Overview insight**: when at least 5% of page views can't be cached and their TTFB p75 is more than 1.5× that of cacheable pages, the overview flags it and links to those page views.
@@ -273,12 +275,14 @@ Model/CacheabilityInspector.php        isCacheable() + offending block names
 ViewModel/PageMeta.php                 builds the page-type, page-cacheable, currency and store tags
 ViewModel/Conversion.php               builds the conversion tag from the last order
 ViewModel/Snippet.php                  builds the rum.js <script> tag
-view/frontend/layout/default.xml       adds the meta and snippet blocks to head.additional
+ViewModel/Customer.php                 the script that sends signed-in or guest
+view/frontend/layout/default.xml       adds the meta, snippet and customer blocks to head.additional
 view/frontend/layout/checkout_onepage_success.xml, multishipping_checkout_success.xml
                                        add the conversion block on success pages
 view/frontend/templates/meta.phtml     renders the page <meta> tags
 view/frontend/templates/conversion.phtml renders the conversion <meta> tag
 view/frontend/templates/snippet.phtml  renders the rum.js <script> tag
+view/frontend/templates/customer.phtml renders that script (with a CSP nonce or hash)
 ```
 
 ## Development
