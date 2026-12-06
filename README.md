@@ -44,7 +44,7 @@ bin/magento cache:flush
 
 In production mode, also run `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy` after `setup:upgrade`, as you would for any module.
 
-Composer installs the latest release, `^1.5` for example, so `composer update perfwatch/module-meta` gets fixes and new settings but never a breaking change. Releases are listed on [Packagist](https://packagist.org/packages/perfwatch/module-meta) and on the repository's Releases page. Each one says what changed.
+Composer installs the latest release, `^1.7` for example, so `composer update perfwatch/module-meta` gets fixes and new settings but never a breaking change. Releases are listed on [Packagist](https://packagist.org/packages/perfwatch/module-meta) and on the repository's Releases page. Each one says what changed.
 
 <details>
 <summary>Without Packagist: straight from GitHub</summary>
@@ -61,15 +61,15 @@ composer require perfwatch/module-meta:dev-main   # or the main branch, unreleas
 
 ### Without Composer
 
-Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.6.1`), then run the same `bin/magento` commands as above:
+Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.7.0`), then run the same `bin/magento` commands as above:
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.6.1.tar.gz \
+curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.7.0.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
-To try the unreleased main branch instead, change `tags/v1.6.1` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
+To try the unreleased main branch instead, change `tags/v1.7.0` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
 
 ### Requirements
 
