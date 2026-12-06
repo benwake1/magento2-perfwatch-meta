@@ -61,15 +61,15 @@ composer require perfwatch/module-meta:dev-main   # or the main branch, unreleas
 
 ### Without Composer
 
-Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.6.0`), then run the same `bin/magento` commands as above:
+Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.6.1`), then run the same `bin/magento` commands as above:
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.6.0.tar.gz \
+curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.6.1.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
-To try the unreleased main branch instead, change `tags/v1.6.0` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
+To try the unreleased main branch instead, change `tags/v1.6.1` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
 
 ### Requirements
 
@@ -133,7 +133,7 @@ Default scope only:
 | Setting | What it does |
 |---|---|
 | Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted |
-| Releases > PerfWatch Server | Where to send releases, when it can't be read from the snippet |
+| Releases > PerfWatch Server | Where to send releases, when it can't be read from the snippet. Must be https, since the deploy token is sent to it |
 
 PerfWatch keeps at most 5 `perfwatch:dim:*` filters per page view (store view included), so with every filter on, one page has at most 5. Values are cut to 100 characters.
 
@@ -235,7 +235,9 @@ To find a page's full action name, look at the `<body>` classes on that page: on
 
 Any other layout handle the page carries works too, such as `cms_page_view_id_order-complete` for one CMS page. Keep to handles that only the success page has: a broad one such as `cms_page_view` is on every CMS page, the home page included, and would stop all of them being cached.
 
-The module adds a `perfwatch_conversion` layout handle to those pages, which carries the same conversion block as the standard success page. That block is `cacheable="false"`, so **a listed page is never full-page cached**: list only pages a visitor sees once, after paying. The order is read from the checkout session in the same way, so a module that doesn't set the last order there shows the conversion name without a value.
+The module adds a `perfwatch_conversion` layout handle to those pages, which carries the same conversion block as the standard success page. That block is `cacheable="false"`, so **a listed page is never full-page cached**: list only pages a visitor sees once, after paying. The order is read from the checkout session in the same way. Unlike Magento's own success page, these pages don't check that an order was just placed, so the tag is only added when the session has one: a module that doesn't set the last order there sends no conversion.
+
+Each order is counted once per session, on whichever success page shows it first. A refresh, the back button, or a payment module's page followed by Magento's own success page doesn't count it again.
 
 It only counts in PerfWatch once **Track conversions** is turned on for the site (Site settings); the snippet doesn't change, and stores pick it up within about five minutes. Without it, PerfWatch can't link the success page to where the visit started, and drops the conversion.
 
@@ -284,7 +286,7 @@ A small inline script (`perfwatch.signals`, on the `default` handle) measures wh
 
 Each is the time since the page started loading. It works on Luma and Blank (through RequireJS and Magento's own events) and on Hyvä (through its `private-content-loaded` event and Alpine). A timing that doesn't apply to a page is simply not sent. PerfWatch keeps at most 10 timings per page view.
 
-With **Add to Cart Conversions** on, adding an item to the cart (Luma's `ajax:addToCart` event, or the cart's item count going up on Hyvä) sends the micro-conversion `micro:add_to_cart`, so the Conversions page can compare how fast pages were for visitors who added to the cart. Like orders, it only counts once **Track conversions** is on for the site.
+With **Add to Cart Conversions** on, adding an item to the cart (Luma's `ajax:addToCart` event, or the cart's item count going up on Hyvä, compared across all the visitor's tabs so one add is counted once) sends the micro-conversion `micro:add_to_cart`, so the Conversions page can compare how fast pages were for visitors who added to the cart. Like orders, it only counts once **Track conversions** is on for the site.
 
 ## Marking releases
 
@@ -315,7 +317,7 @@ From CI, for example a GitHub Actions step that runs on the server after the dep
 
 The command exits with 1 when it can't mark the release (no token, PerfWatch unreachable, token turned down). `|| true`, or `continue-on-error: true` in GitHub Actions, keeps that from failing the deploy.
 
-It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the snippet's URL. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
+It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the snippet's URL. It must be https (http is allowed only for `localhost`, `127.0.0.1` and `.test` hosts), because the token is sent with the release. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
 
 ## Full-page cache safety
 
@@ -349,6 +351,7 @@ Model/Config/Source/ListBlocks.php     No / Yes / Developer mode only
 Model/Config/Source/OrderValue.php     which order total is the conversion value
 Model/Config/Source/Release.php        what the snippet sends as the release
 Model/Config/Backend/Snippet.php       keeps only the rum.js URL from what's pasted
+Model/Config/Backend/Server.php        keeps only an https origin for Releases > PerfWatch Server
 Model/SnippetUrl.php                   parses and checks the rum.js URL
 Model/Csp/SnippetPolicyCollector.php   adds PerfWatch to the Content Security Policy
 Model/PageTypeResolver.php             action name -> page type
@@ -359,7 +362,7 @@ Console/Command/Release.php            bin/magento perfwatch:release
 Model/CacheabilityInspector.php        isCacheable() + offending block names
 ViewModel/PageMeta.php                 builds the page-type, page-cacheable, currency and perfwatch:dim:* tags
 ViewModel/Signals.php                  builds the Magento timings and add to cart script
-ViewModel/Conversion.php               builds the conversion tag from the last order
+ViewModel/Conversion.php               builds the conversion tag from the last order, once per order
 ViewModel/Snippet.php                  builds the rum.js <script> tag
 view/frontend/layout/default.xml       adds the meta and snippet blocks to head.additional
 view/frontend/layout/checkout_onepage_success.xml, multishipping_checkout_success.xml

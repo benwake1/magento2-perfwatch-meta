@@ -15,6 +15,10 @@ use PerfWatch\Meta\Model\Config;
  * Only store config goes into it, so it is the same for every visitor and safe
  * to store in the full-page cache. It does not depend on how rum.js is loaded,
  * so it works with the snippet pasted into the design head too.
+ *
+ * On Hyvä an add to cart is the cart's item count going up. The last count is kept
+ * in localStorage, which every tab shares, so an item added in one tab is not
+ * counted again when another tab next loads the cart.
  */
 class Signals implements ArgumentInterface
 {
@@ -36,7 +40,7 @@ return true}
 w.addEventListener('private-content-loaded',function(e){mark('customer_data');
 var data=e.detail&&e.detail.data||{},cart=data.cart;if(!cart)return;mark('minicart');
 var q=Number(cart.summary_count)||0,s;
-try{s=sessionStorage.getItem('pw_cart_qty');sessionStorage.setItem('pw_cart_qty',String(q))}catch(x){return}
+try{s=localStorage.getItem('pw_cart_qty');localStorage.setItem('pw_cart_qty',String(q))}catch(x){return}
 if(s!==null&&q>Number(s))convert()});
 w.addEventListener('checkout:init:after',function(){mark('checkout')});
 w.addEventListener('checkout:step:loaded',function(){mark('checkout_step')});

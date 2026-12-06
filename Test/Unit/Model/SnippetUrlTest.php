@@ -79,6 +79,17 @@ class SnippetUrlTest extends TestCase
         $this->assertNull($snippetUrl->origin('/relative'));
     }
 
+    public function testTheDeployTokenOnlyGoesOverHttps(): void
+    {
+        $snippetUrl = new SnippetUrl();
+        $this->assertSame('https://perf.example.com', $snippetUrl->serverOrigin(' https://perf.example.com/x '));
+        $this->assertSame('http://perf.test:8000', $snippetUrl->serverOrigin('http://perf.test:8000'));
+        $this->assertSame('http://localhost', $snippetUrl->serverOrigin('http://localhost/'));
+        $this->assertNull($snippetUrl->serverOrigin('http://perf.example.com'));
+        $this->assertNull($snippetUrl->serverOrigin('ftp://perf.example.com'));
+        $this->assertNull($snippetUrl->serverOrigin('perf.example.com'));
+    }
+
     public function testOption(): void
     {
         $url = 'https://perf.example.com/rum.js?key=' . self::KEY . '&endpoint=' . rawurlencode('https://b.example/x');

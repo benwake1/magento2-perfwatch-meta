@@ -58,6 +58,21 @@ class SnippetUrl
     }
 
     /**
+     * The scheme://host[:port] of a PerfWatch server the deploy token may be sent to.
+     *
+     * Same rule as the snippet: https, or http only for a PerfWatch on this machine,
+     * so the token never crosses the network in clear text.
+     *
+     * @param string $url
+     * @return string|null null for a relative, unparseable or plain-http URL
+     */
+    public function serverOrigin(string $url): ?string
+    {
+        $uri = $this->uri(trim($url));
+        return $uri !== null && $this->isSecure($uri) ? $this->originOf($uri) : null;
+    }
+
+    /**
      * One query option of a URL, such as the site key or the beacon endpoint.
      *
      * @param string $url
@@ -82,11 +97,7 @@ class SnippetUrl
         if ($uri === null) {
             return null;
         }
-        $scheme = strtolower((string)$uri->getScheme());
-        $host = strtolower((string)$uri->getHost());
-        // http only for a PerfWatch running on this machine, for testing.
-        $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.test');
-        if ($scheme !== 'https' && !($scheme === 'http' && $local)) {
+        if (!$this->isSecure($uri)) {
             return null;
         }
         $path = (string)$uri->getPath();
@@ -106,6 +117,20 @@ class SnippetUrl
         }
 
         return $this->originOf($uri) . $path . '?' . http_build_query($kept, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Whether the URL is https, or http to a PerfWatch running on this machine, for testing.
+     *
+     * @param HttpUri $uri
+     * @return bool
+     */
+    private function isSecure(HttpUri $uri): bool
+    {
+        $scheme = strtolower((string)$uri->getScheme());
+        $host = strtolower((string)$uri->getHost());
+        $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.test');
+        return $scheme === 'https' || ($scheme === 'http' && $local);
     }
 
     /**

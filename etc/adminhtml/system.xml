@@ -174,7 +174,8 @@
                 </field>
                 <field id="server" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>PerfWatch Server</label>
-                    <comment>Only needed when it can't be read from the snippet, e.g. https://perf.example.com.</comment>
+                    <comment>Only needed when it can't be read from the snippet, e.g. https://perf.example.com. Must be https, since the deploy token is sent to it.</comment>
+                    <backend_model>PerfWatch\Meta\Model\Config\Backend\Server</backend_model>
                 </field>
             </group>
         </section>
