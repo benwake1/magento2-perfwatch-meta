@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Test\Unit\Model;
 
+use Magento\Framework\HTTP\ClientFactory;
 use Magento\Framework\HTTP\ClientInterface;
 use PerfWatch\Meta\Model\RumStatus;
 use PerfWatch\Meta\Model\SnippetUrl;
@@ -27,7 +28,9 @@ class RumStatusTest extends TestCase
         }
         $client->method('getStatus')->willReturn($status);
         $client->method('getBody')->willReturn($body);
-        return (new RumStatus($client, new SnippetUrl()))->check(self::URL);
+        $factory = $this->createMock(ClientFactory::class);
+        $factory->expects($this->once())->method('create')->willReturn($client);
+        return (new RumStatus($factory, new SnippetUrl()))->check(self::URL);
     }
 
     public function testReceivingWithTheLastPageView(): void

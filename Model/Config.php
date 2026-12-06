@@ -250,7 +250,9 @@ class Config
      * Where to send releases.
      *
      * The PerfWatch server set for them, else the one the default store view's
-     * snippet loads from. Null when neither is set.
+     * snippet loads from. Null when neither is set, or when the server set isn't
+     * https (it may have been set with bin/magento config:set), since the deploy
+     * token goes with every release.
      *
      * @return string|null scheme://host[:port]
      */
@@ -258,7 +260,7 @@ class Config
     {
         $server = trim((string)$this->scopeConfig->getValue(self::XML_RELEASE_SERVER));
         if ($server !== '') {
-            return $this->snippetUrl->origin($server);
+            return $this->snippetUrl->serverOrigin($server);
         }
         $url = $this->snippetUrl->parse((string)$this->scopeConfig->getValue(self::XML_DESIGN_HEAD_INCLUDES))
             ?? $this->snippetUrl->parse((string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL));

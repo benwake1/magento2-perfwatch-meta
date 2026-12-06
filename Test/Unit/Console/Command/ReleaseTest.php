@@ -6,6 +6,7 @@ namespace PerfWatch\Meta\Test\Unit\Console\Command;
 use Magento\Framework\App\View\Deployment\Version;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\HTTP\Client\Curl;
+use Magento\Framework\HTTP\ClientFactory;
 use PerfWatch\Meta\Console\Command\Release;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\SnippetUrl;
@@ -48,7 +49,9 @@ class ReleaseTest extends TestCase
         $encryptor->method('decrypt')->willReturnCallback(fn (string $v) => str_replace('enc:', '', $v));
         $version = $this->createMock(Version::class);
         $version->method('getValue')->willReturn('1764240000');
-        return new CommandTester(new Release($config, $encryptor, $version, $this->curl, new SnippetUrl()));
+        $factory = $this->createMock(ClientFactory::class);
+        $factory->method('create')->willReturn($this->curl);
+        return new CommandTester(new Release($config, $encryptor, $version, $factory, new SnippetUrl()));
     }
 
     public function testMarksTheStaticVersionWithTheSavedToken(): void
@@ -97,7 +100,15 @@ class ReleaseTest extends TestCase
 
         $tester = $this->tester('enc:saved', null);
         $this->assertSame(1, $tester->execute([]));
-        $this->assertStringContainsString('No PerfWatch server', $tester->getDisplay());
+        $this->assertStringContainsString('No https PerfWatch server', $tester->getDisplay());
+    }
+
+    public function testAPlainHttpServerIsRefused(): void
+    {
+        $this->curl->expects($this->never())->method('post');
+        $tester = $this->tester();
+        $this->assertSame(1, $tester->execute(['--server' => 'http://perf.example.com']));
+        $this->assertStringContainsString('--server must be an https URL', $tester->getDisplay());
     }
 
     public function testAnUnknownTokenSaysSo(): void

@@ -93,6 +93,11 @@ class ConfigTest extends TestCase
             Config::XML_RELEASE_SERVER => 'https://Other.example.com:8443/some/path',
         ])->getReleaseServer());
         $this->assertNull($this->config([])->getReleaseServer());
+        // Set over plain http with config:set: refused rather than sending the token in clear text.
+        $this->assertNull($this->config([
+            Config::XML_SNIPPET_URL => self::URL,
+            Config::XML_RELEASE_SERVER => 'http://perf.example.com',
+        ])->getReleaseServer());
     }
 
     public function testLiveHosts(): void

@@ -5,7 +5,10 @@
  */
 /** @var \PerfWatch\Meta\ViewModel\Conversion $viewModel */
 $viewModel = $block->getData('view_model');
-$attributes = $viewModel->getTag($block->getData('with_value') !== false);
+$attributes = $viewModel->getTag(
+    $block->getData('with_value') !== false,
+    $block->getData('require_order') === true
+);
 if ($attributes): ?>
 <meta<?php foreach ($attributes as $attr => $value): ?>
  <?= $escaper->escapeHtmlAttr($attr) ?>="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endforeach; ?>>

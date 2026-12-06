@@ -19,6 +19,11 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 class Conversion implements ArgumentInterface
 {
     /**
+     * Checkout session key holding the increment ID of the order last reported.
+     */
+    private const REPORTED_KEY = 'perfwatch_reported_order';
+
+    /**
      * @param Config $config
      * @param CheckoutSession $checkoutSession
      */
@@ -31,32 +36,45 @@ class Conversion implements ArgumentInterface
     /**
      * The conversion tag's attributes for the order just placed.
      *
+     * Each order is reported once per session: a page that shows it again (a
+     * refresh, the back button, a payment module's success page followed by
+     * Magento's own) gets no tag, so it is never counted twice.
+     *
      * @param bool $withValue false where there's no single order (multishipping)
+     * @param bool $requireOrder true for Other Success Pages: no order in the session, no tag
      * @return array<string, string>|null attributes for the <meta>, or null for no tag
      */
-    public function getTag(bool $withValue = true): ?array
+    public function getTag(bool $withValue = true, bool $requireOrder = false): ?array
     {
         if (!$this->config->isConversionEnabled()) {
             return null;
         }
 
         $tag = ['name' => 'perfwatch-conversion', 'content' => $this->config->getConversionName()];
+        if (!$withValue) {
+            return $tag;
+        }
+
+        $order = $this->checkoutSession->getLastRealOrder();
+        $orderId = $order->getId() ? (string)$order->getIncrementId() : '';
+        if ($orderId === '') {
+            return $requireOrder ? null : $tag;
+        }
+        if ($this->checkoutSession->getData(self::REPORTED_KEY) === $orderId) {
+            return null;
+        }
+        $this->checkoutSession->setData(self::REPORTED_KEY, $orderId);
 
         $field = $this->config->getConversionValueField();
-        if ($withValue && $field !== OrderValue::NONE) {
-            $order = $this->checkoutSession->getLastRealOrder();
-            if ($order->getId()) {
-                $value = $order->getData($field);
-                if (is_numeric($value)) {
-                    $tag['data-value'] = number_format((float)$value, 2, '.', '');
-                    // base_* totals are in the base currency, grand_total in the one the customer paid in.
-                    $currency = $field === OrderValue::GRAND_TOTAL
-                        ? $order->getOrderCurrencyCode()
-                        : $order->getBaseCurrencyCode();
-                    if (is_string($currency) && preg_match('/^[A-Z]{3}$/', $currency)) {
-                        $tag['data-currency'] = $currency;
-                    }
-                }
+        $value = $field !== OrderValue::NONE ? $order->getData($field) : null;
+        if (is_numeric($value)) {
+            $tag['data-value'] = number_format((float)$value, 2, '.', '');
+            // base_* totals are in the base currency, grand_total in the one the customer paid in.
+            $currency = $field === OrderValue::GRAND_TOTAL
+                ? $order->getOrderCurrencyCode()
+                : $order->getBaseCurrencyCode();
+            if (is_string($currency) && preg_match('/^[A-Z]{3}$/', $currency)) {
+                $tag['data-currency'] = $currency;
             }
         }
 

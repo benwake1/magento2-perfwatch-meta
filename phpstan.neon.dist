@@ -6,7 +6,14 @@ parameters:
         - Plugin
         - Console
         - Block
+        - Observer
         - Test
         - registration.php
     excludePaths:
         - vendor
+    ignoreErrors:
+        # SessionManager declares getData but passes setData to its storage through __call,
+        # as Magento's own FormKey and message manager rely on.
+        -
+            message: '#^Call to an undefined method Magento\\Checkout\\Model\\Session::setData\(\)\.$#'
+            path: ViewModel/Conversion.php

@@ -1,8 +1,10 @@
 <?xml version="1.0"?>
 <!--
     Added by PerfWatch\Meta\Observer\AddConversionHandle to the pages listed in
-    Conversions > Extra Success Pages. The order is read from the checkout session,
-    as on Magento's own success page, so the block is cacheable="false".
+    Conversion Tag > Other Success Pages. The order is read from the checkout session,
+    as on Magento's own success page, so the block is cacheable="false". These pages
+    have no check of their own that an order was just placed, so require_order leaves
+    the tag out when the session has none.
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
@@ -16,6 +18,7 @@
                 <arguments>
                     <argument name="view_model" xsi:type="object">PerfWatch\Meta\ViewModel\Conversion</argument>
                     <argument name="with_value" xsi:type="boolean">true</argument>
+                    <argument name="require_order" xsi:type="boolean">true</argument>
                 </arguments>
             </block>
         </referenceBlock>

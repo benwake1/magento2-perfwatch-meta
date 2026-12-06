@@ -5,7 +5,7 @@ namespace PerfWatch\Meta\Console\Command;
 
 use Magento\Framework\App\View\Deployment\Version;
 use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\HTTP\ClientInterface;
+use Magento\Framework\HTTP\ClientFactory;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\SnippetUrl;
 use Symfony\Component\Console\Command\Command;
@@ -27,14 +27,14 @@ class Release extends Command
      * @param Config $config
      * @param EncryptorInterface $encryptor
      * @param Version $staticVersion
-     * @param ClientInterface $client
+     * @param ClientFactory $clientFactory a new client per run, so the token reaches no other code
      * @param SnippetUrl $snippetUrl
      */
     public function __construct(
         private readonly Config $config,
         private readonly EncryptorInterface $encryptor,
         private readonly Version $staticVersion,
-        private readonly ClientInterface $client,
+        private readonly ClientFactory $clientFactory,
         private readonly SnippetUrl $snippetUrl
     ) {
         parent::__construct();
@@ -63,7 +63,8 @@ class Release extends Command
                 'server',
                 null,
                 InputOption::VALUE_REQUIRED,
-                'The PerfWatch server, e.g. https://perf.example.com. Defaults to the admin setting or the snippet.'
+                'The PerfWatch server, an https URL such as https://perf.example.com. '
+                . 'Defaults to the admin setting or the snippet.'
             );
     }
 
@@ -80,12 +81,13 @@ class Release extends Command
         }
 
         $option = $input->getOption('server');
-        $server = is_string($option) && $option !== ''
-            ? $this->snippetUrl->origin($option)
-            : $this->config->getReleaseServer();
+        $given = is_string($option) && trim($option) !== '';
+        $server = $given ? $this->snippetUrl->serverOrigin($option) : $this->config->getReleaseServer();
         if ($server === null) {
-            $output->writeln('<error>No PerfWatch server: add the snippet in the admin, set Releases > '
-                . 'PerfWatch Server, or pass --server.</error>');
+            $output->writeln($given
+                ? '<error>--server must be an https URL, since the deploy token is sent with the release.</error>'
+                : '<error>No https PerfWatch server: add the snippet in the admin, set Releases > '
+                    . 'PerfWatch Server to an https URL, or pass --server.</error>');
             return Command::FAILURE;
         }
 
@@ -101,7 +103,7 @@ class Release extends Command
             $body['note'] = mb_substr(trim($note), 0, 255);
         }
 
-        $client = $this->client;
+        $client = $this->clientFactory->create();
         $client->setTimeout(15);
         $client->addHeader('Authorization', 'Bearer ' . $token);
         $client->addHeader('Accept', 'application/json');

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Model;
 
-use Magento\Framework\HTTP\ClientInterface;
+use Magento\Framework\HTTP\ClientFactory;
 
 /**
  * Asks PerfWatch whether page views are arriving for a snippet's site key
@@ -20,11 +20,11 @@ class RumStatus
     public const UNSUPPORTED = 'unsupported';
 
     /**
-     * @param ClientInterface $client
+     * @param ClientFactory $clientFactory a new client per check, so its headers and timeout reach no other code
      * @param SnippetUrl $snippetUrl
      */
     public function __construct(
-        private readonly ClientInterface $client,
+        private readonly ClientFactory $clientFactory,
         private readonly SnippetUrl $snippetUrl
     ) {
     }
@@ -43,17 +43,18 @@ class RumStatus
             return ['state' => self::UNKNOWN_KEY, 'last_seen' => null];
         }
 
+        $client = $this->clientFactory->create();
         try {
             // The admin page waits for this, so give up quickly.
-            $this->client->setTimeout(3);
-            $this->client->addHeader('Accept', 'application/json');
-            $this->client->get($origin . '/api/rum-status?key=' . rawurlencode($key));
+            $client->setTimeout(3);
+            $client->addHeader('Accept', 'application/json');
+            $client->get($origin . '/api/rum-status?key=' . rawurlencode($key));
         } catch (\Exception) {
             return ['state' => self::UNREACHABLE, 'last_seen' => null];
         }
 
-        $status = $this->client->getStatus();
-        $body = json_decode((string)$this->client->getBody(), true);
+        $status = $client->getStatus();
+        $body = json_decode((string)$client->getBody(), true);
         if ($status === 404) {
             // PerfWatch says {"site":false} for a key it doesn't know; any other 404 is a server without the check.
             $known = is_array($body) && ($body['site'] ?? null) === false;
