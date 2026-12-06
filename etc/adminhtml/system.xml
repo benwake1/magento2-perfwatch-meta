@@ -97,7 +97,7 @@
             </group>
             <group id="dimensions" translate="label comment" sortOrder="28" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>More Filters</label>
-                <comment><![CDATA[Adds more &lt;meta name="perfwatch:dim:..."&gt; tags, each a filter in PerfWatch. All are cache-safe: they come from the page, the store view and its theme, never from the visitor. PerfWatch keeps at most 5 filters per page view, counting the store view tag.]]></comment>
+                <comment><![CDATA[Adds more &lt;meta name="perfwatch:dim:..."&gt; tags, each a filter in PerfWatch. All are cache-safe: they come from the page, the store view and its theme, never from the visitor. PerfWatch keeps at most 5 filters per page view, counting the store view tag and Signed-in Shoppers.]]></comment>
                 <field id="product_type" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Product Type</label>
                     <comment>On product pages: simple, configurable, bundle, grouped, virtual or downloadable.</comment>
@@ -116,6 +116,14 @@
                 <field id="theme" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Theme</label>
                     <comment>The storefront theme code, such as Magento/luma or Hyva/default. Useful while moving to a new theme.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="customer" translate="label comment" sortOrder="29" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Signed-in Shoppers</label>
+                <comment><![CDATA[Tells PerfWatch whether the shopper is signed in, as the "customer" dimension (signed-in or guest), so you can compare them. It's worked out in the browser from Magento's customer data, so cached pages stay the same for everyone. Works with Luma, Blank and Hyvä. It is one of the 5 filters PerfWatch keeps per page view, with the store view tag and More Filters.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>

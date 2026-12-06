@@ -24,6 +24,9 @@
             <store>
                 <enabled>1</enabled>
             </store>
+            <customer>
+                <enabled>1</enabled>
+            </customer>
             <dimensions>
                 <product_type>1</product_type>
                 <filtered>1</filtered>
