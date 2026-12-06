@@ -61,15 +61,15 @@ composer require perfwatch/module-meta:dev-main   # or the main branch, unreleas
 
 ### Without Composer
 
-Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.6.0`), then run the same `bin/magento` commands as above:
+Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.6.1`), then run the same `bin/magento` commands as above:
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.6.0.tar.gz \
+curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.6.1.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
-To try the unreleased main branch instead, change `tags/v1.6.0` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
+To try the unreleased main branch instead, change `tags/v1.6.1` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
 
 ### Requirements
 
