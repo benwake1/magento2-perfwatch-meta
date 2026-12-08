@@ -52,7 +52,7 @@ Composer installs the latest release, `^1.7` for example, so `composer update pe
 If your Composer setup only allows packages you've listed, or you want a branch that isn't released yet, add the repository yourself. GitHub's public API is rate-limited without a token, so a CI build may need `composer config --global github-oauth.github.com <token>`.
 
 ```bash
-composer config repositories.perfwatch-meta vcs https://github.com/benwake1/magento2-perfwatch-meta
+composer config repositories.perfwatch-meta vcs https://github.com/getperfwatch/magento2-perfwatch-meta
 composer require perfwatch/module-meta            # the latest release
 composer require perfwatch/module-meta:dev-main   # or the main branch, unreleased
 ```
@@ -65,7 +65,7 @@ Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the R
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/benwake1/magento2-perfwatch-meta/archive/refs/tags/v1.7.0.tar.gz \
+curl -fsSL https://github.com/getperfwatch/magento2-perfwatch-meta/archive/refs/tags/v1.7.0.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
