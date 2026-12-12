@@ -9,6 +9,7 @@ use Magento\Framework\HTTP\ClientFactory;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\SnippetUrl;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -86,8 +87,8 @@ class Release extends Command
         if ($server === null) {
             $output->writeln($given
                 ? '<error>--server must be an https URL, since the deploy token is sent with the release.</error>'
-                : '<error>No https PerfWatch server: add the snippet in the admin, set Releases > '
-                    . 'PerfWatch Server to an https URL, or pass --server.</error>');
+                : '<error>No https PerfWatch server: add the snippet under PerfWatch > Tracking Snippet, '
+                    . 'set Releases > PerfWatch Server to an https URL, or pass --server.</error>');
             return Command::FAILURE;
         }
 
@@ -110,7 +111,9 @@ class Release extends Command
         try {
             $client->post($server . '/api/deploys', $body);
         } catch (\Exception $e) {
-            $output->writeln('<error>Couldn\'t reach ' . $server . ': ' . $e->getMessage() . '</error>');
+            $output->writeln(
+                '<error>Couldn\'t reach ' . $server . ': ' . $this->plain($e->getMessage()) . '</error>'
+            );
             return Command::FAILURE;
         }
 
@@ -121,11 +124,39 @@ class Release extends Command
         }
         $message = match ($status) {
             401 => 'PerfWatch doesn\'t know this deploy token. Copy it again from the site\'s Install page.',
-            422 => 'PerfWatch turned the release down: ' . substr($client->getBody(), 0, 300),
+            422 => 'PerfWatch turned the release down: ' . $this->plain($this->reason($client->getBody())),
             default => 'PerfWatch answered ' . $status . '.',
         };
         $output->writeln('<error>' . $message . '</error>');
         return Command::FAILURE;
+    }
+
+    /**
+     * Why PerfWatch turned a release down: the JSON answer's message, else the start of the body.
+     *
+     * @param string $body
+     * @return string
+     */
+    private function reason(string $body): string
+    {
+        $json = json_decode($body, true);
+        $message = is_array($json) && is_string($json['message'] ?? null) ? $json['message'] : $body;
+        return mb_substr(trim($message), 0, 300);
+    }
+
+    /**
+     * Text from elsewhere, made safe to print.
+     *
+     * No control characters to drive the terminal, and no <tags> for the console
+     * to take as formatting.
+     *
+     * @param string $text
+     * @return string
+     */
+    private function plain(string $text): string
+    {
+        // C0 controls, DEL, and the C1 controls as UTF-8 (\xC2\x80 to \xC2\x9F), which include CSI.
+        return OutputFormatter::escape((string)preg_replace('/(?:[\x00-\x1F\x7F]|\xC2[\x80-\x9F])+/', ' ', $text));
     }
 
     /**
@@ -164,7 +195,7 @@ class Release extends Command
             return mb_substr(trim($name), 0, 100);
         }
         try {
-            return substr((string)$this->staticVersion->getValue(), 0, 100);
+            return mb_substr((string)$this->staticVersion->getValue(), 0, 100);
         } catch (\Throwable) {
             return '';
         }

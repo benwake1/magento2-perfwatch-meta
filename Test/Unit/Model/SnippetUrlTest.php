@@ -98,4 +98,22 @@ class SnippetUrlTest extends TestCase
         $this->assertNull((new SnippetUrl())->option($url, 'sample'));
         $this->assertNull((new SnippetUrl())->option('https://perf.example.com/rum.js?key[]=x', 'key'));
     }
+
+    public function testTheEndpointIsKeptOnlyOverHttps(): void
+    {
+        $base = 'https://perf.example.com/rum.js?key=' . self::KEY . '&endpoint=';
+        $snippetUrl = new SnippetUrl();
+        $this->assertSame(
+            $base . rawurlencode('https://b.example/x'),
+            $snippetUrl->parse($base . rawurlencode('https://b.example/x'))
+        );
+        $this->assertSame(
+            $base . rawurlencode('http://perf.test/x'),
+            $snippetUrl->parse($base . rawurlencode('http://perf.test/x'))
+        );
+        $plain = 'https://perf.example.com/rum.js?key=' . self::KEY;
+        $this->assertSame($plain, $snippetUrl->parse($base . rawurlencode('http://b.example/x')));
+        $this->assertSame($plain, $snippetUrl->parse($base . rawurlencode('javascript:alert(1)')));
+        $this->assertSame($plain, $snippetUrl->parse($base . '/beacon'));
+    }
 }

@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\Model;
 
-use PerfWatch\Meta\Model\Config\Source\ListBlocks;
-use PerfWatch\Meta\Model\Config\Source\OrderValue;
-use PerfWatch\Meta\Model\Config\Source\Release;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\State;
 use Magento\Store\Model\ScopeInterface;
+use PerfWatch\Meta\Model\Config\Source\ListBlocks;
+use PerfWatch\Meta\Model\Config\Source\OrderValue;
+use PerfWatch\Meta\Model\Config\Source\Release;
 
 class Config
 {
@@ -102,6 +102,8 @@ class Config
 
     /**
      * Whether the snippet is added on this host: on the Live Hosts list, or there's no list.
+     *
+     * `*.example.com` matches any subdomain of example.com, not example.com itself.
      *
      * @param string $host the request's host, without the port
      * @return bool
@@ -260,10 +262,12 @@ class Config
     /**
      * Where to send releases.
      *
-     * The PerfWatch server set for them, else the one the default store view's
-     * snippet loads from. Null when neither is set, or when the server set isn't
-     * https (it may have been set with bin/magento config:set), since the deploy
-     * token goes with every release.
+     * The PerfWatch server set for them, else the one the module's snippet loads
+     * from. Null when neither is set, or when the server set isn't https (it may
+     * have been set with bin/magento config:set), since the deploy token goes with
+     * every release. A snippet pasted into the HTML Head is not used: anyone who
+     * can edit the design configuration could point it, and so the token, at
+     * their own server.
      *
      * @return string|null scheme://host[:port]
      */
@@ -273,8 +277,7 @@ class Config
         if ($server !== '') {
             return $this->snippetUrl->serverOrigin($server);
         }
-        $url = $this->snippetUrl->parse((string)$this->scopeConfig->getValue(self::XML_DESIGN_HEAD_INCLUDES))
-            ?? $this->snippetUrl->parse((string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL));
+        $url = $this->snippetUrl->parse((string)$this->scopeConfig->getValue(self::XML_SNIPPET_URL));
         return $url !== null ? $this->snippetUrl->origin($url) : null;
     }
 

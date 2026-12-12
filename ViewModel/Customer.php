@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\ViewModel;
 
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use PerfWatch\Meta\Model\Config;
 
@@ -20,9 +21,12 @@ class Customer implements ArgumentInterface
 
     /**
      * @param Config $config
+     * @param Http $request
      */
-    public function __construct(private readonly Config $config)
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly Http $request
+    ) {
     }
 
     /**
@@ -32,7 +36,9 @@ class Customer implements ArgumentInterface
      */
     public function isEnabled(): bool
     {
-        return $this->config->isCustomerTagEnabled();
+        // A staging or development copy of the live database: send nothing from it.
+        return $this->config->isCustomerTagEnabled()
+            && $this->config->isLiveHost((string)$this->request->getHttpHost());
     }
 
     /**

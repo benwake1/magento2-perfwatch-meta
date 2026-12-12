@@ -27,7 +27,7 @@
                 </field>
                 <field id="live_hosts" translate="label comment" type="textarea" sortOrder="22" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Live Hosts</label>
-                    <comment><![CDATA[Only add the snippet on these hosts, one per line (shop.example.com, or *.example.com for every subdomain). A staging or development copy of the live database keeps this setting but runs on another host, so it sends nothing to PerfWatch. Leave empty to add it on every host. PerfWatch also leaves out page views from subdomains named like staging., dev. or demo., unless the site's settings count them. A snippet pasted into the HTML Head isn't affected.]]></comment>
+                    <comment><![CDATA[Only add the snippet on these hosts, one per line (shop.example.com, or *.example.com for every subdomain; list example.com too if the store answers there). A staging or development copy of the live database keeps this setting but runs on another host, so it sends nothing to PerfWatch. Leave empty to add it on every host. PerfWatch also leaves out page views from subdomains named like staging., dev. or demo., unless the site's settings count them. A snippet pasted into the HTML Head isn't affected.]]></comment>
                     <depends>
                         <field id="enabled">1</field>
                     </depends>
@@ -182,7 +182,7 @@
                 </field>
                 <field id="server" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>PerfWatch Server</label>
-                    <comment>Only needed when it can't be read from the snippet, e.g. https://perf.example.com. Must be https, since the deploy token is sent to it.</comment>
+                    <comment>Only needed when the snippet isn't set above (for example, it's pasted into the HTML Head instead), e.g. https://perf.example.com. Must be https, since the deploy token is sent to it.</comment>
                     <backend_model>PerfWatch\Meta\Model\Config\Backend\Server</backend_model>
                 </field>
             </group>

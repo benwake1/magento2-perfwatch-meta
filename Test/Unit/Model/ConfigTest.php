@@ -83,7 +83,8 @@ class ConfigTest extends TestCase
 
     public function testReleasesGoToTheServerSetOrTheSnippetsServer(): void
     {
-        $this->assertSame('https://perf.example.com', $this->config([
+        // A snippet in the HTML Head is editable with design access alone, so the token never follows it.
+        $this->assertNull($this->config([
             Config::XML_DESIGN_HEAD_INCLUDES => '<script async src="' . self::URL . '"></script>',
         ])->getReleaseServer());
         $config = $this->config([Config::XML_SNIPPET_URL => self::URL]);
@@ -113,7 +114,8 @@ class ConfigTest extends TestCase
         $this->assertTrue($config->isLiveHost('SHOP.example.com.'));
         $this->assertTrue($config->isLiveHost('www.example.com'));
         $this->assertTrue($config->isLiveHost('pr-12.preview.example.com'));
-        $this->assertFalse($config->isLiveHost('preview.example.com'));
+        $this->assertFalse($config->isLiveHost('preview.example.com'), 'a wildcard covers subdomains only');
+        $this->assertFalse($config->isLiveHost('evilpreview.example.com'));
         $this->assertFalse($config->isLiveHost('staging.example.com'));
         $this->assertFalse($config->isLiveHost('shop.example.com.staging.test'));
     }

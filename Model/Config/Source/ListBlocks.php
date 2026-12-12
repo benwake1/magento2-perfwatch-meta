@@ -5,6 +5,9 @@ namespace PerfWatch\Meta\Model\Config\Source;
 
 use Magento\Framework\Data\OptionSourceInterface;
 
+/**
+ * Choices for List Non-cacheable Blocks: when block names go into the page-cacheable tag.
+ */
 class ListBlocks implements OptionSourceInterface
 {
     public const NO = 0;
