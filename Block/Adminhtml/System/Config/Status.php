@@ -14,6 +14,10 @@ use PerfWatch\Meta\Model\SnippetUrl;
 /**
  * "Status" under the snippet settings: whether PerfWatch is receiving page views
  * from the snippet this scope loads, asked when the page is opened.
+ *
+ * The check is a request to the PerfWatch server while the page renders. It's
+ * capped at three seconds (see RumStatus) and only runs on this config section,
+ * so a slow or unreachable server delays this one admin page, never the store.
  */
 class Status extends Field
 {
@@ -58,31 +62,38 @@ class Status extends Field
         }
         $status = $this->rumStatus->check($url);
         $host = (string)$this->snippetUrl->origin($url);
-        switch ($status['state']) {
-            case RumStatus::RECEIVING:
-                $when = $status['last_seen'] !== null
-                    ? (string)__(' Last one at %1 UTC.', str_replace(['T', 'Z'], [' ', ''], $status['last_seen']))
-                    : '';
-                return $this->line('#185b00', (string)__('Receiving page views.') . $when);
-            case RumStatus::WAITING:
-                return $this->line('#8a5a00', (string)__(
-                    'No page views in the last 24 hours. Open a storefront page, flush the cache if you just '
-                    . 'turned the snippet on, and check the page source for rum.js.'
-                ));
-            case RumStatus::UNKNOWN_KEY:
-                return $this->line('#b30000', (string)__(
-                    '%1 doesn\'t know this site key. Copy the snippet again from the site\'s Install page.',
-                    $host
-                ));
-            case RumStatus::UNSUPPORTED:
-                return $this->line('#8a5a00', (string)__(
-                    '%1 can\'t report this yet: it needs a newer version of PerfWatch. Page views may '
-                    . 'still be arriving; the site\'s dashboard shows them.',
-                    $host
-                ));
-            default:
-                return $this->line('#8a5a00', (string)__('Couldn\'t reach %1 to check.', $host));
-        }
+        return match ($status['state']) {
+            RumStatus::RECEIVING => $this->line('success', (string)__('Receiving page views.') . $this->lastSeen(
+                $status['last_seen']
+            )),
+            RumStatus::WAITING => $this->line('warning', (string)__(
+                'No page views in the last 24 hours. Open a storefront page, flush the cache if you just '
+                . 'turned the snippet on, and check the page source for rum.js.'
+            )),
+            RumStatus::UNKNOWN_KEY => $this->line('error', (string)__(
+                '%1 doesn\'t know this site key. Copy the snippet again from the site\'s Install page.',
+                $host
+            )),
+            RumStatus::UNSUPPORTED => $this->line('warning', (string)__(
+                '%1 can\'t report this yet: it needs a newer version of PerfWatch. Page views may '
+                . 'still be arriving; the site\'s dashboard shows them.',
+                $host
+            )),
+            default => $this->line('warning', (string)__('Couldn\'t reach %1 to check.', $host)),
+        };
+    }
+
+    /**
+     * " Last one at <time> UTC.", or nothing when PerfWatch didn't say.
+     *
+     * @param string|null $lastSeen
+     * @return string
+     */
+    private function lastSeen(?string $lastSeen): string
+    {
+        return $lastSeen !== null
+            ? (string)__(' Last one at %1 UTC.', str_replace(['T', 'Z'], [' ', ''], $lastSeen))
+            : '';
     }
 
     /**
@@ -110,15 +121,16 @@ class Status extends Field
     }
 
     /**
-     * One escaped line of text, in a colour that reads on the admin's white background.
+     * One escaped line of text, styled as an admin message of this kind.
      *
-     * @param string $colour
+     * @param string $kind success, warning or error; empty for plain text
      * @param string $text
      * @return string
      */
-    private function line(string $colour, string $text): string
+    private function line(string $kind, string $text): string
     {
-        $style = $colour !== '' ? ' style="color:' . $colour . ';font-weight:600"' : '';
-        return '<p class="perfwatch-status" role="status"' . $style . '>' . $this->escapeHtml($text) . '</p>';
+        $class = $kind !== '' ? ' message message-' . $kind . ' ' . $kind : '';
+        return '<div class="perfwatch-status' . $class . '" role="status"><div>'
+            . $this->escapeHtml($text) . '</div></div>';
     }
 }

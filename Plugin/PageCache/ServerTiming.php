@@ -5,6 +5,8 @@ namespace PerfWatch\Meta\Plugin\PageCache;
 
 use Laminas\Http\Header\HeaderInterface;
 use Magento\Framework\App\PageCache\Kernel;
+use Magento\Framework\App\PageCache\NotCacheableInterface;
+use Magento\Framework\App\Request\Http as RequestHttp;
 use Magento\Framework\App\Response\Http as ResponseHttp;
 use PerfWatch\Meta\Model\Config;
 
@@ -29,9 +31,12 @@ class ServerTiming
 
     /**
      * @param Config $config
+     * @param RequestHttp $request
      */
-    public function __construct(private readonly Config $config)
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly RequestHttp $request
+    ) {
     }
 
     /**
@@ -52,7 +57,10 @@ class ServerTiming
     /**
      * Notes whether the kernel is about to store this page.
      *
-     * It stores a public, s-maxage response with a 200 or 404, and leaves anything else alone.
+     * It stores a public, s-maxage response with a 200 or 404 to a GET or HEAD
+     * request, unless the response is marked not cacheable, and leaves anything
+     * else alone. These are the kernel's own checks, so a page it skips isn't
+     * labelled a miss.
      *
      * @param Kernel $subject
      * @param ResponseHttp $response
@@ -63,7 +71,9 @@ class ServerTiming
         $header = $response->getHeader('Cache-Control');
         $value = $header instanceof HeaderInterface ? (string)$header->getFieldValue() : '';
         $this->storing = (bool)preg_match('/public.*s-maxage=\d+/', $value)
-            && in_array((int)$response->getHttpResponseCode(), [200, 404], true);
+            && in_array((int)$response->getHttpResponseCode(), [200, 404], true)
+            && !$response instanceof NotCacheableInterface
+            && ($this->request->isGet() || $this->request->isHead());
         return null;
     }
 

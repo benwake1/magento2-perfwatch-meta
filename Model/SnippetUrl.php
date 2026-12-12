@@ -115,6 +115,13 @@ class SnippetUrl
                 $kept[$name] = $query[$name];
             }
         }
+        // Page views go to the endpoint, so it's held to the same rule as rum.js itself.
+        if (isset($kept['endpoint'])) {
+            $endpoint = $this->uri($kept['endpoint']);
+            if ($endpoint === null || !$this->isSecure($endpoint)) {
+                unset($kept['endpoint']);
+            }
+        }
 
         return $this->originOf($uri) . $path . '?' . http_build_query($kept, '', '&', PHP_QUERY_RFC3986);
     }

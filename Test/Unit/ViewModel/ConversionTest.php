@@ -5,6 +5,7 @@ namespace PerfWatch\Meta\Test\Unit\ViewModel;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\DataObject;
+use Magento\Framework\Session\Generic as GenericSession;
 use Magento\Sales\Model\Order;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\Config\Source\OrderValue;
@@ -15,6 +16,9 @@ class ConversionTest extends TestCase
 {
     /** @var DataObject what the checkout session holds, kept between page views */
     private DataObject $stored;
+
+    /** @var array<int, string> the orders multishipping checkout last placed (entity ID => increment ID) */
+    private array $multishippingOrders = [];
 
     protected function setUp(): void
     {
@@ -41,7 +45,12 @@ class ConversionTest extends TestCase
         $order->method('getData')->willReturnMap([['base_grand_total', null, '123.4']]);
         $order->method('getBaseCurrencyCode')->willReturn('GBP');
 
-        return new Conversion($config, $this->session($order));
+        $session = $this->createMock(GenericSession::class);
+        $session->method('getData')->willReturnCallback(
+            fn (string $key) => $key === 'order_ids' && $this->multishippingOrders ? $this->multishippingOrders : null
+        );
+
+        return new Conversion($config, $this->session($order), $session);
     }
 
     /**
@@ -124,8 +133,22 @@ class ConversionTest extends TestCase
     public function testMultishippingHasNoSingleOrder(): void
     {
         $tag = ['name' => 'perfwatch-conversion', 'content' => 'order'];
-        $this->assertSame($tag, $this->conversion('000000101')->getTag(false));
-        // Nothing is marked as reported, so a single order's page still counts it.
-        $this->assertArrayHasKey('data-value', (array)$this->conversion('000000101')->getTag());
+        $this->multishippingOrders = [7 => '000000101', 8 => '000000102'];
+        $this->assertSame($tag, $this->conversion('000000100')->getTag(false));
+        // The success page shown again (a refresh or the back button) doesn't count the orders twice.
+        $this->assertNull($this->conversion('000000100')->getTag(false));
+        // The next multishipping checkout counts again.
+        $this->multishippingOrders = [9 => '000000103'];
+        $this->assertSame($tag, $this->conversion('000000100')->getTag(false));
+        // A single order's page is keyed on its own order, so it still counts.
+        $this->assertArrayHasKey('data-value', (array)$this->conversion('000000100')->getTag());
+    }
+
+    public function testMultishippingWithoutOrdersInTheSessionStillCounts(): void
+    {
+        $tag = ['name' => 'perfwatch-conversion', 'content' => 'order'];
+        $first = $this->conversion(null)->getTag(false);
+        $refreshed = $this->conversion(null)->getTag(false);
+        $this->assertSame([$tag, $tag], [$first, $refreshed], 'nothing to key on, so every view counts');
     }
 }

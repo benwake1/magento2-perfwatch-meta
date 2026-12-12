@@ -61,15 +61,15 @@ composer require perfwatch/module-meta:dev-main   # or the main branch, unreleas
 
 ### Without Composer
 
-Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.7.0`), then run the same `bin/magento` commands as above:
+Copy a release into `app/code/PerfWatch/Meta` (use the latest version from the Releases page in place of `v1.7.1`), then run the same `bin/magento` commands as above:
 
 ```bash
 mkdir -p app/code/PerfWatch/Meta
-curl -fsSL https://github.com/getperfwatch/magento2-perfwatch-meta/archive/refs/tags/v1.7.0.tar.gz \
+curl -fsSL https://github.com/getperfwatch/magento2-perfwatch-meta/archive/refs/tags/v1.7.1.tar.gz \
   | tar -xz --strip-components=1 -C app/code/PerfWatch/Meta
 ```
 
-To try the unreleased main branch instead, change `tags/v1.7.0` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
+To try the unreleased main branch instead, change `tags/v1.7.1` to `heads/main`. Updating this way means copying it over again. With Composer, it's one command.
 
 ### Requirements
 
@@ -107,7 +107,7 @@ The conversion tag only appears after a real order, so check it by placing a tes
 |---|---|---|
 | Tracking Snippet > Add the Snippet | No | Loads PerfWatch's `rum.js` on every frontend page |
 | Tracking Snippet > Snippet | | The line from the site's Install page in PerfWatch, or just its URL. Only the `rum.js` URL is saved |
-| Tracking Snippet > Live Hosts | | Only add the snippet on these hosts, one per line (`*.example.com` for every subdomain). Empty adds it everywhere |
+| Tracking Snippet > Live Hosts | | Only add the snippet on these hosts, one per line (`*.example.com` for every subdomain, but not `example.com` itself: list that too if the store answers there). Empty adds it everywhere |
 | Tracking Snippet > Status | | Not a setting: says whether PerfWatch is receiving page views from this scope's snippet, asked when the page opens |
 | Tracking Snippet > Release | Don't send a release | Or the static content version, which changes on each deploy, sent as `data-release` |
 | Tracking Snippet > Allow PerfWatch in the Content Security Policy | Yes | Adds the PerfWatch server to `script-src` and `connect-src` |
@@ -134,7 +134,7 @@ Default scope only:
 | Setting | What it does |
 |---|---|
 | Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted |
-| Releases > PerfWatch Server | Where to send releases, when it can't be read from the snippet. Must be https, since the deploy token is sent to it |
+| Releases > PerfWatch Server | Where to send releases, when the snippet isn't set in this module's settings (a snippet pasted into the HTML Head isn't used for this). Must be https, since the deploy token is sent to it |
 
 PerfWatch keeps at most 5 custom filters per page view, counting the store view tag and **Signed-in Shoppers**. A product or category page with every filter on uses all 5: store view, locale, theme, product type or filtered category, and customer. To leave room for a filter of your own, turn one of them off. Values are cut to 100 characters.
 
@@ -148,7 +148,7 @@ Paste the snippet from PerfWatch's Install page into **Tracking Snippet > Snippe
 <script async src="https://perf.example.com/rum.js?key=..." data-release="1732701234"></script>
 ```
 
-- **Only the URL is kept.** On save the module takes the `src` out of what you pasted, checks it's an https `…/rum.js` URL with a site key (http is allowed for `localhost`, `127.0.0.1` and `.test` hosts), and keeps only the options `rum.js` reads (`key`, `sample`, `conv`, `console`, `spa`, `endpoint`). Anything else pasted never reaches the storefront.
+- **Only the URL is kept.** On save the module takes the `src` out of what you pasted, checks it's an https `…/rum.js` URL with a site key (http is allowed for `localhost`, `127.0.0.1` and `.test` hosts), and keeps only the options `rum.js` reads (`key`, `sample`, `conv`, `console`, `spa`, `endpoint`). An `endpoint` must be a full https URL too, or it's dropped. Anything else pasted never reaches the storefront.
 - **Nothing to paste again.** Sample rate, Track conversions, Console messages and Single-page app come from PerfWatch's site settings along with `rum.js` itself, and stores pick up a change within about five minutes. Older snippets with `&sample=` or `&conv=1` in them still work; the site's settings win.
 - **Never counted twice.** If the snippet is still pasted into **Content > Design > Configuration > HTML Head > Scripts and Style Sheets** for that store view, the module adds nothing. Remove it from there (and from any theme file such as `default_head_blocks.xml`, which the module can't see) to switch over.
 - **Staging copies send nothing.** Set **Live Hosts** to the live store's host names. A staging or development copy of the live database keeps the setting but answers on another host, so the module leaves the tag out there and no page views leave the browser. PerfWatch also drops page views from subdomains named like a staging copy (`staging.`, `dev.`, `uat.`, `test.`, `preview.`, `demo.`) and from the site's staging hosts, unless the site's **Count page views from** setting lists them. A copy that answers on the live host name itself (a hosts-file override, say) can't be told apart: turn **Add the Snippet** off there.
@@ -318,7 +318,7 @@ From CI, for example a GitHub Actions step that runs on the server after the dep
 
 The command exits with 1 when it can't mark the release (no token, PerfWatch unreachable, token turned down). `|| true`, or `continue-on-error: true` in GitHub Actions, keeps that from failing the deploy.
 
-It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the snippet's URL. It must be https (http is allowed only for `localhost`, `127.0.0.1` and `.test` hosts), because the token is sent with the release. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
+It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the URL in **Tracking Snippet > Snippet**. A snippet pasted into the HTML Head is never used here, since anyone who can edit the design configuration could point it, and so the token, at another server. It must be https (http is allowed only for `localhost`, `127.0.0.1` and `.test` hosts), because the token is sent with the release. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
 
 ## Full-page cache safety
 

@@ -5,6 +5,7 @@ namespace PerfWatch\Meta\Test\Unit\Plugin\PageCache;
 
 use Laminas\Http\Header\GenericHeader;
 use Magento\Framework\App\PageCache\Kernel;
+use Magento\Framework\App\Request\Http as RequestHttp;
 use Magento\Framework\App\Response\Http as ResponseHttp;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Plugin\PageCache\ServerTiming;
@@ -13,11 +14,14 @@ use PHPUnit\Framework\TestCase;
 
 class ServerTimingTest extends TestCase
 {
-    private function plugin(bool $on = true): ServerTiming
+    private function plugin(bool $on = true, string $method = 'GET'): ServerTiming
     {
         $config = $this->createMock(Config::class);
         $config->method('isCacheHeaderEnabled')->willReturn($on);
-        return new ServerTiming($config);
+        $request = $this->createMock(RequestHttp::class);
+        $request->method('isGet')->willReturn($method === 'GET');
+        $request->method('isHead')->willReturn($method === 'HEAD');
+        return new ServerTiming($config, $request);
     }
 
     /**
@@ -96,6 +100,26 @@ class ServerTimingTest extends TestCase
             $plugin->beforeProcess($kernel, $response);
             $plugin->afterProcess($kernel, null, $response);
         }
+    }
+
+    public function testAPostIsNeverStoredSoGetsNoHeader(): void
+    {
+        $plugin = $this->plugin(true, 'POST');
+        $kernel = $this->createMock(Kernel::class);
+        $response = $this->response('public, s-maxage=60');
+        $response->expects($this->never())->method('setHeader');
+        $plugin->beforeProcess($kernel, $response);
+        $plugin->afterProcess($kernel, null, $response);
+    }
+
+    public function testAHeadRequestCountsLikeAGet(): void
+    {
+        $plugin = $this->plugin(true, 'HEAD');
+        $kernel = $this->createMock(Kernel::class);
+        $response = $this->response('public, s-maxage=60');
+        $response->expects($this->once())->method('setHeader');
+        $plugin->beforeProcess($kernel, $response);
+        $plugin->afterProcess($kernel, null, $response);
     }
 
     public function testTurnedOffAddsNothing(): void

@@ -3,9 +3,6 @@ declare(strict_types=1);
 
 namespace PerfWatch\Meta\ViewModel;
 
-use PerfWatch\Meta\Model\CacheabilityInspector;
-use PerfWatch\Meta\Model\Config;
-use PerfWatch\Meta\Model\PageTypeResolver;
 use Magento\Catalog\Model\Layer\Resolver as LayerResolver;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
@@ -17,6 +14,9 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use PerfWatch\Meta\Model\CacheabilityInspector;
+use PerfWatch\Meta\Model\Config;
+use PerfWatch\Meta\Model\PageTypeResolver;
 
 /**
  * Builds the meta tags. Only page-level inputs are used (action name, layout,

@@ -118,4 +118,23 @@ class ReleaseTest extends TestCase
         $this->assertSame(1, $tester->execute([]));
         $this->assertStringContainsString('doesn\'t know this deploy token', $tester->getDisplay());
     }
+
+    public function testATurnedDownReleaseShowsPerfWatchsMessageAsPlainText(): void
+    {
+        $this->curl->method('getStatus')->willReturn(422);
+        $this->curl->method('getBody')->willReturn('{"message":"<info>Bad</info> name\u001b[2J"}');
+        $tester = $this->tester();
+        $this->assertSame(1, $tester->execute([]));
+        $display = $tester->getDisplay();
+        $this->assertStringContainsString('turned the release down: <info>Bad</info> name', $display);
+        $this->assertStringNotContainsString("\e", $display);
+    }
+
+    public function testAnUnreachableServerSaysWhyAsPlainText(): void
+    {
+        $this->curl->method('post')->willThrowException(new \Exception("<comment>refused</comment>\r\n"));
+        $tester = $this->tester();
+        $this->assertSame(1, $tester->execute([]));
+        $this->assertStringContainsString('<comment>refused</comment>', $tester->getDisplay());
+    }
 }

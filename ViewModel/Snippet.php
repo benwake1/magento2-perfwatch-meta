@@ -57,7 +57,7 @@ class Snippet implements ArgumentInterface
                 $version = '';
             }
             if ($version !== '') {
-                $attributes['data-release'] = substr($version, 0, 100);
+                $attributes['data-release'] = mb_substr($version, 0, 100);
             }
         }
         return $attributes;

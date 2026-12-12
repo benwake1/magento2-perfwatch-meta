@@ -4,9 +4,10 @@ declare(strict_types=1);
 namespace PerfWatch\Meta\ViewModel;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\Session\Generic as GenericSession;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\Config\Source\OrderValue;
-use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
  * Builds <meta name="perfwatch-conversion"> for the order success page.
@@ -24,12 +25,20 @@ class Conversion implements ArgumentInterface
     private const REPORTED_KEY = 'perfwatch_reported_order';
 
     /**
+     * Generic session key where multishipping checkout keeps the orders it placed
+     * (entity ID => increment ID), set by Magento\Multishipping\Model\Checkout\Type\Multishipping.
+     */
+    private const MULTISHIPPING_ORDERS_KEY = 'order_ids';
+
+    /**
      * @param Config $config
      * @param CheckoutSession $checkoutSession
+     * @param GenericSession $session
      */
     public function __construct(
         private readonly Config $config,
-        private readonly CheckoutSession $checkoutSession
+        private readonly CheckoutSession $checkoutSession,
+        private readonly GenericSession $session
     ) {
     }
 
@@ -52,7 +61,8 @@ class Conversion implements ArgumentInterface
 
         $tag = ['name' => 'perfwatch-conversion', 'content' => $this->config->getConversionName()];
         if (!$withValue) {
-            return $tag;
+            $orderIds = (array)$this->session->getData(self::MULTISHIPPING_ORDERS_KEY);
+            return $orderIds === [] || $this->isFirstReport(implode(',', $orderIds)) ? $tag : null;
         }
 
         $order = $this->checkoutSession->getLastRealOrder();
@@ -60,10 +70,9 @@ class Conversion implements ArgumentInterface
         if ($orderId === '') {
             return $requireOrder ? null : $tag;
         }
-        if ($this->checkoutSession->getData(self::REPORTED_KEY) === $orderId) {
+        if (!$this->isFirstReport($orderId)) {
             return null;
         }
-        $this->checkoutSession->setData(self::REPORTED_KEY, $orderId);
 
         $field = $this->config->getConversionValueField();
         $value = $field !== OrderValue::NONE ? $order->getData($field) : null;
@@ -79,5 +88,20 @@ class Conversion implements ArgumentInterface
         }
 
         return $tag;
+    }
+
+    /**
+     * Marks the order (or set of orders) as reported, false if it already was.
+     *
+     * @param string $orderId
+     * @return bool
+     */
+    private function isFirstReport(string $orderId): bool
+    {
+        if ($this->checkoutSession->getData(self::REPORTED_KEY) === $orderId) {
+            return false;
+        }
+        $this->checkoutSession->setData(self::REPORTED_KEY, $orderId);
+        return true;
     }
 }
