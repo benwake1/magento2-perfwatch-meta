@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace PerfWatch\Meta\Test\Unit\Console\Command;
 
 use Magento\Framework\App\View\Deployment\Version;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\HTTP\Client\Curl;
 use Magento\Framework\HTTP\ClientFactory;
 use PerfWatch\Meta\Console\Command\Release;
@@ -39,19 +38,17 @@ class ReleaseTest extends TestCase
      * @return CommandTester
      */
     private function tester(
-        string $savedToken = 'enc:saved',
+        string $savedToken = 'saved',
         ?string $server = 'https://perf.example.com'
     ): CommandTester {
         $config = $this->createMock(Config::class);
-        $config->method('getEncryptedDeployToken')->willReturn($savedToken);
+        $config->method('getDeployToken')->willReturn($savedToken);
         $config->method('getReleaseServer')->willReturn($server);
-        $encryptor = $this->createMock(EncryptorInterface::class);
-        $encryptor->method('decrypt')->willReturnCallback(fn (string $v) => str_replace('enc:', '', $v));
         $version = $this->createMock(Version::class);
         $version->method('getValue')->willReturn('1764240000');
         $factory = $this->createMock(ClientFactory::class);
         $factory->method('create')->willReturn($this->curl);
-        return new CommandTester(new Release($config, $encryptor, $version, $factory, new SnippetUrl()));
+        return new CommandTester(new Release($config, $version, $factory, new SnippetUrl()));
     }
 
     public function testMarksTheStaticVersionWithTheSavedToken(): void
@@ -98,7 +95,7 @@ class ReleaseTest extends TestCase
         $this->assertSame(1, $tester->execute([]));
         $this->assertStringContainsString('No deploy token', $tester->getDisplay());
 
-        $tester = $this->tester('enc:saved', null);
+        $tester = $this->tester('saved', null);
         $this->assertSame(1, $tester->execute([]));
         $this->assertStringContainsString('No https PerfWatch server', $tester->getDisplay());
     }

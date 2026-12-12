@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace PerfWatch\Meta\Console\Command;
 
 use Magento\Framework\App\View\Deployment\Version;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\HTTP\ClientFactory;
 use PerfWatch\Meta\Model\Config;
 use PerfWatch\Meta\Model\SnippetUrl;
@@ -26,14 +25,12 @@ class Release extends Command
 {
     /**
      * @param Config $config
-     * @param EncryptorInterface $encryptor
      * @param Version $staticVersion
      * @param ClientFactory $clientFactory a new client per run, so the token reaches no other code
      * @param SnippetUrl $snippetUrl
      */
     public function __construct(
         private readonly Config $config,
-        private readonly EncryptorInterface $encryptor,
         private readonly Version $staticVersion,
         private readonly ClientFactory $clientFactory,
         private readonly SnippetUrl $snippetUrl
@@ -178,8 +175,7 @@ class Release extends Command
         if (is_string($env) && trim($env) !== '') {
             return trim($env);
         }
-        $saved = $this->config->getEncryptedDeployToken();
-        return $saved !== '' ? trim($this->encryptor->decrypt($saved)) : '';
+        return trim($this->config->getDeployToken());
     }
 
     /**

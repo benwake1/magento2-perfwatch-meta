@@ -250,11 +250,13 @@ class Config
     }
 
     /**
-     * The site's deploy token from PerfWatch, still encrypted (default scope only).
+     * The site's deploy token from PerfWatch (default scope only). It's stored
+     * encrypted, and etc/config.xml names its backend model, so Magento decrypts
+     * it when it's read: decrypting it again here would garble it.
      *
      * @return string
      */
-    public function getEncryptedDeployToken(): string
+    public function getDeployToken(): string
     {
         return (string)$this->scopeConfig->getValue(self::XML_RELEASE_TOKEN);
     }
