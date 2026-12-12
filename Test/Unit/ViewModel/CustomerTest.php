@@ -41,6 +41,7 @@ class CustomerTest extends TestCase
         $this->assertStringContainsString('private-content-loaded', $script);
         $this->assertStringContainsString('Magento_Customer/js/customer-data', $script);
         $this->assertStringContainsString('private_content_version', $script, 'guests whose section never loads');
+        $this->assertStringContainsString("customerData.get('cart')", $script, 'guests with a cart');
         $this->assertStringNotContainsString('</', $script, 'nothing that could close the <script> tag');
     }
 }

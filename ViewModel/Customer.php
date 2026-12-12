@@ -70,16 +70,28 @@ class Customer implements ArgumentInterface
   // Luma and Blank: the customer section from customer-data, once it has loaded.
   if (typeof window.require === 'function' && typeof window.define === 'function' && window.define.amd) {
     window.require(['Magento_Customer/js/customer-data'], function (customerData) {
-      var section = customerData.get('customer');
-      var check = function (c) { if (c && c.data_id) report(c); };
-      check(section());
-      if (done) return;
-      section.subscribe(check);
-      // A guest's customer section often never loads. Signing in always sets
-      // private_content_version, so without it this is a guest; with it, give
-      // the section a few seconds to arrive before calling it a guest.
-      var signedOut = document.cookie.indexOf('private_content_version=') === -1;
-      setTimeout(function () { report(section()); }, signedOut ? 0 : 3000);
+      var ready = customerData.getInitCustomerData ? customerData.getInitCustomerData() : null;
+      var start = function () {
+        var section = customerData.get('customer');
+        var check = function (c) { if (c && c.data_id) report(c); };
+        check(section());
+        if (done) return;
+        section.subscribe(check);
+        // A guest's customer section often never loads. Signing in always sets
+        // private_content_version, so without it this is a guest. Signing in also
+        // loads every section in one reply, so once the cart section is there
+        // (kept from an earlier page or reloaded now), the customer section would
+        // be too. Otherwise give the section a few seconds to arrive.
+        if (ready) {
+          var cart = customerData.get('cart');
+          var onCart = function (c) { if (c && c.data_id) setTimeout(function () { report(section()); }, 0); };
+          onCart(cart());
+          cart.subscribe(onCart);
+        }
+        var signedOut = document.cookie.indexOf('private_content_version=') === -1;
+        setTimeout(function () { report(section()); }, signedOut ? 0 : 3000);
+      };
+      if (ready) ready.done(start); else start();
     });
   }
 })();

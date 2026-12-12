@@ -25,6 +25,17 @@ class ConfigTest extends TestCase
         return new Config($scope, $state, new SnippetUrl());
     }
 
+    public function testTheDeployTokenComesBackAlreadyDecrypted(): void
+    {
+        $this->assertSame('plain', $this->config([Config::XML_RELEASE_TOKEN => 'plain'])->getDeployToken());
+        // Magento decrypts it on read only because config.xml names the backend model.
+        $xml = simplexml_load_file(__DIR__ . '/../../../etc/config.xml');
+        $this->assertSame(
+            'Magento\Config\Model\Config\Backend\Encrypted',
+            (string)$xml->default->perfwatch_meta->release->token['backend_model']
+        );
+    }
+
     public function testTheModuleSnippetLoadsWhenOn(): void
     {
         $config = $this->config([Config::XML_SNIPPET_ENABLED => 1, Config::XML_SNIPPET_URL => self::URL]);

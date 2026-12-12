@@ -133,7 +133,7 @@ Default scope only:
 
 | Setting | What it does |
 |---|---|
-| Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted |
+| Releases > Deploy Token | The site's deploy token from PerfWatch's Install page, for `perfwatch:release`. Stored encrypted. PerfWatch gives each site its own token, so with more than one website see [More than one website](#more-than-one-website) |
 | Releases > PerfWatch Server | Where to send releases, when the snippet isn't set in this module's settings (a snippet pasted into the HTML Head isn't used for this). Must be https, since the deploy token is sent to it |
 
 PerfWatch keeps at most 5 custom filters per page view, counting the store view tag and **Signed-in Shoppers**. A product or category page with every filter on uses all 5: store view, locale, theme, product type or filtered category, and customer. To leave room for a filter of your own, turn one of them off. Values are cut to 100 characters.
@@ -254,11 +254,13 @@ With Varnish the built-in cache doesn't run, so set the header in `vcl_deliver` 
 
 ```vcl
 if (obj.hits > 0) {
-    set resp.http.Server-Timing = "varnish;desc=HIT";
+    set resp.http.Server-Timing = if(resp.http.Server-Timing, resp.http.Server-Timing ", ", "") "varnish;desc=HIT";
 } else {
-    set resp.http.Server-Timing = "varnish;desc=MISS";
+    set resp.http.Server-Timing = if(resp.http.Server-Timing, resp.http.Server-Timing ", ", "") "varnish;desc=MISS";
 }
 ```
+
+This adds to any `Server-Timing` the page already has rather than replacing it. Magento's own `varnish:vcl:generate` takes the backend from its options, not from the settings saved with `config:set`, so pass `--backend-host` and `--backend-port` when the web server isn't on `localhost:8080`.
 
 On Fastly (Adobe Commerce Cloud), add a custom VCL snippet of type `deliver`. Fastly's own `x-cache` says whether its edge had the page:
 
@@ -271,6 +273,8 @@ if (fastly_info.state ~ "^(HIT|HIT-STALE|HIT-SYNTH)") {
 ```
 
 Any other CDN can add its own the same way, such as `cdn-cache;desc=HIT`; PerfWatch keeps the CDN and server results apart. Browsers only expose `Server-Timing` to `rum.js` for the page's own response, and a CDN that strips the header hides it: check it reaches the browser with `curl -sI https://your-store.test/ | grep -i server-timing`.
+
+On a store with more than one website, expect more misses on the websites that aren't the default. A first visit with no cookies gets the default website's cache key, so Magento renders and stores that page again rather than serving it from the cache. Repeat visits, once the visitor has the `X-Magento-Vary` cookie, are hits as normal.
 
 ## Magento timings and add to cart
 
@@ -318,7 +322,18 @@ From CI, for example a GitHub Actions step that runs on the server after the dep
 
 The command exits with 1 when it can't mark the release (no token, PerfWatch unreachable, token turned down). `|| true`, or `continue-on-error: true` in GitHub Actions, keeps that from failing the deploy.
 
-It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the URL in **Tracking Snippet > Snippet**. A snippet pasted into the HTML Head is never used here, since anyone who can edit the design configuration could point it, and so the token, at another server. It must be https (http is allowed only for `localhost`, `127.0.0.1` and `.test` hosts), because the token is sent with the release. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views.
+It posts to PerfWatch's `/api/deploys`, so the charts show where the release went out and its release page compares before and after (and runs an accessibility scan, if the site asks for one). The token comes from `--token`, then the `PERFWATCH_DEPLOY_TOKEN` environment variable, then **Releases > Deploy Token**. The server comes from `--server`, then **Releases > PerfWatch Server**, then the URL in **Tracking Snippet > Snippet**. A snippet pasted into the HTML Head is never used here, since anyone who can edit the design configuration could point it, and so the token, at another server. It must be https (http is allowed only for `localhost`, `127.0.0.1` and `.test` hosts), because the token is sent with the release. Without a name, the release is the static content version, the same value **Tracking Snippet > Release** puts on page views. Running it twice without a new static content version records the same release twice, so give it a name (such as the commit) when you deploy without `setup:static-content:deploy`.
+
+### More than one website
+
+PerfWatch gives each site its own deploy token, but **Releases > Deploy Token** and **Releases > PerfWatch Server** are default scope only. With one PerfWatch site per Magento website, run the command once per site, each with its own token, and keep the tokens as CI secrets:
+
+```bash
+bin/magento perfwatch:release "$RELEASE" --token="$PERFWATCH_TOKEN_UK"
+bin/magento perfwatch:release "$RELEASE" --token="$PERFWATCH_TOKEN_DE"
+```
+
+The server falls back to the snippet at default scope only, so when the snippet is set per website, set **Releases > PerfWatch Server** (or pass `--server`), or the command stops with "No https PerfWatch server".
 
 ## Full-page cache safety
 
